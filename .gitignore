@@ -1,0 +1,30 @@
+# Entorno
+.env
+.env.*
+!.env.example
+
+# Secretos locales (nunca se versionan)
+.secrets/
+.cloudflare-token
+.vision-token
+.neon
+
+# Uploads del portal
+portal/public/uploads/*
+!portal/public/uploads/.gitkeep
+!portal/public/uploads/talleres/
+!portal/public/uploads/talleres/.gitkeep
+!portal/public/uploads/logos/
+!portal/public/uploads/logos/.gitkeep
+
+# Logs y temporales
+*.log
+.DS_Store
+*.sql.gz
+respaldo-*.sql
+.tmp/
+.cache/
+
+# Python
+__pycache__/
+*.pyc
