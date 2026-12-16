@@ -57,6 +57,7 @@ $verificacion = \TallerAbierto\Core\Env::get('GOOGLE_SITE_VERIFICATION');
       <a href="/oficios"<?= str_starts_with((string) $ruta, '/oficios') ? ' aria-current="page"' : '' ?>>Oficios</a>
       <a href="/buscar"<?= str_starts_with((string) $ruta, '/buscar') ? ' aria-current="page"' : '' ?>>Buscar maestros</a>
       <a href="/como-funciona"<?= str_starts_with((string) $ruta, '/como-funciona') ? ' aria-current="page"' : '' ?>>Cómo funciona</a>
+      <a href="/cuenta"<?= str_starts_with((string) $ruta, '/cuenta') ? ' aria-current="page"' : '' ?>>Mi cuenta</a>
       <a href="/publicar"<?= str_starts_with((string) $ruta, '/publicar') ? ' aria-current="page"' : '' ?>>Publica tu oficio</a>
     </nav>
     <a class="btn solid" href="/publicar">Publicar mi perfil</a>
