@@ -29,6 +29,7 @@ $nivel = (int) ($taller['ver_nivel'] ?? 0);
     <a class="brand" href="/panel"><b>taller</b>abierto<span>panel</span></a>
     <div class="panel-top-acciones">
       <a class="btn" href="/taller/<?= e($taller['slug']) ?>" target="_blank" rel="noopener">Ver mi perfil público</a>
+      <a class="btn" href="<?= e(url_campana()) ?>" target="_blank" rel="noopener">Apoyar la campaña</a>
       <a class="panel-salir" href="/panel/salir">Salir</a>
     </div>
   </div>

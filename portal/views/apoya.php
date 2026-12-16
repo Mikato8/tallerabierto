@@ -5,7 +5,7 @@
     <h1>Ayúdanos a que a nadie<br><em>le falte trabajo.</em></h1>
     <p class="lead">TallerAbierto es un directorio de oficios hecho en México. No cobramos comisión a quien busca ni a quien trabaja: el sitio se sostiene con apoyo de la comunidad.</p>
     <p style="margin:24px 0 10px">
-      <a class="btn solid big" href="https://gofund.me/f1666dc84" target="_blank" rel="noopener">Apoyar en GoFundMe</a>
+      <a class="btn solid big" href="<?= e(url_campana()) ?>" target="_blank" rel="noopener">Apoyar en GoFundMe</a>
       <a class="btn big" href="#costos" style="margin-left:8px">Ver en qué se usa</a>
     </p>
     <p style="font-family:var(--mono);font-size:10px;color:var(--suave)">gofund.me/f1666dc84</p>
@@ -29,7 +29,7 @@
     <div class="destacado">
       <h2 style="margin-top:0">Comparte la campaña</h2>
       <p>Mándala a quien valore el trabajo hecho a mano. Mientras más gente la vea, más rápido podemos verificar a los primeros maestros.</p>
-      <p><a class="btn solid" href="https://gofund.me/f1666dc84" target="_blank" rel="noopener">Apoyar en GoFundMe</a></p>
+      <p><a class="btn solid" href="<?= e(url_campana()) ?>" target="_blank" rel="noopener">Apoyar en GoFundMe</a></p>
     </div>
   </div>
 </section>

@@ -39,7 +39,7 @@ p{max-width:66ch}
 .brand{font-family:var(--serif);font-size:24px;letter-spacing:-.02em;text-decoration:none;display:flex;align-items:baseline;gap:2px}
 .brand b{font-weight:600}
 .brand span{font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--barro-oscuro);text-transform:uppercase;margin-left:6px}
-.nav-links{display:flex;gap:24px;margin-left:auto;font-size:15px}
+.nav-links{display:flex;gap:20px;margin-left:auto;font-size:15px}
 .nav-links a{text-decoration:none;padding:6px 0;border-bottom:2px solid transparent;transition:border-color .15s,color .15s}
 .nav-links a:hover,.nav-links a[aria-current="page"]{border-color:var(--barro);color:var(--barro-oscuro)}
 .nav .btn{padding:10px 16px;font-size:14px}
@@ -181,6 +181,11 @@ section + section{border-top:1px solid var(--linea)}
 .foot-brand p{font-size:13px;color:var(--suave);margin-top:8px;max-width:32ch}
 .legal{margin-top:34px;padding-top:16px;border-top:1px solid var(--linea);display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;font-family:var(--mono);font-size:10px;color:var(--suave);letter-spacing:.03em}
 
+@media (max-width:1120px){
+  .nav-in{gap:16px}
+  .nav-links{gap:12px;font-size:13.5px}
+  .nav .btn{padding:8px 12px;font-size:13px}
+}
 @media (max-width:980px){
   .hero-grid,.ficha-hero,.ficha-grid{grid-template-columns:1fr}
   .oficios-grid{grid-template-columns:repeat(2,1fr)}
@@ -418,6 +423,14 @@ section + section{border-top:1px solid var(--linea)}
 .trust-box.ejemplo p{color:var(--suave)}
 .leaflet-attribution-flag{display:none!important}
 
+/* ---------- campaña / donaciones ---------- */
+.barra-donar{background:var(--azul);color:#fff;font-size:12.5px;line-height:1.45}
+.barra-donar .wrap{display:flex;align-items:center;justify-content:center;gap:8px 16px;padding:8px 0;flex-wrap:wrap;text-align:center}
+.barra-donar b{font-weight:600}
+.barra-donar a{display:inline-block;background:#fff;color:var(--azul);text-decoration:none;font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;padding:6px 12px;border-radius:999px;font-weight:500;white-space:nowrap}
+.barra-donar a:hover{background:var(--azul-claro)}
+.nav-links a.nav-apoyar{color:var(--azul);font-weight:500}
+
 /* ---------- navegación móvil ---------- */
 .bottom-nav{display:none}
 @media (max-width:640px){
@@ -425,7 +438,7 @@ section + section{border-top:1px solid var(--linea)}
   .nav .btn{display:none}
   .nav-in{height:58px}
   .brand{font-size:22px}
-  .bottom-nav{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:60;
+  .bottom-nav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:60;
     background:rgba(255,255,255,.98);border-top:1px solid var(--linea);padding:7px 4px calc(7px + env(safe-area-inset-bottom));
     backdrop-filter:blur(8px)}
   .bottom-nav a{display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:var(--suave);

@@ -29,6 +29,7 @@ $error = Sesion::flash('error');
       <a href="/admin/talleres"<?= str_starts_with((string) $ruta, '/admin/talleres') ? ' aria-current="page"' : '' ?>>Talleres</a>
       <a href="/admin/oficios"<?= str_starts_with((string) $ruta, '/admin/oficios') ? ' aria-current="page"' : '' ?>>Oficios</a>
       <a href="/admin/contactos"<?= str_starts_with((string) $ruta, '/admin/contactos') ? ' aria-current="page"' : '' ?>>Solicitudes</a>
+      <a href="<?= e(url_campana()) ?>" target="_blank" rel="noopener">Apoyar ↗</a>
       <a href="/" target="_blank" rel="noopener">Ver sitio ↗</a>
     </nav>
     <form method="post" action="/admin/salir" style="margin:0">

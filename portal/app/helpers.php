@@ -57,6 +57,14 @@ if (!function_exists('canonical_url')) {
     }
 }
 
+if (!function_exists('url_campana')) {
+    /** Enlace oficial de la campaña de GoFundMe para sostener el directorio. */
+    function url_campana(): string
+    {
+        return 'https://gofund.me/f1666dc84';
+    }
+}
+
 if (!function_exists('json_ld')) {
     function json_ld(array $datos): string
     {

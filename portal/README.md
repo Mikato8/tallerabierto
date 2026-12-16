@@ -138,5 +138,8 @@ Avisos por Resend: alta de taller pendiente, solicitud de contacto (al admin; co
 
 ## Campaña
 
-- `/apoya` explica en qué se usa el apoyo y enlaza a `https://gofund.me/f1666dc84`.
-- El enlace también está en el footer y en el CTA de la home.
+- Enlace oficial: `https://gofund.me/f1666dc84` (helper `url_campana()` en `app/helpers.php`).
+- `/apoya` explica en qué se usa el apoyo y enlaza a la campaña.
+- El enlace aparece en **todas las páginas públicas**: barra superior de campaña, enlace “Apoyar” en la navegación de escritorio, botón “Donar” en la navegación inferior móvil y footer.
+- También está en el CTA de la home, en el panel del maestro y en la navegación del panel de administración.
+- Las imágenes de campaña y el QR usan el mismo enlace (ver `propuesta-tallerabierto/capturas/campana/`).

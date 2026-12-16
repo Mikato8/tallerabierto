@@ -50,6 +50,12 @@ $verificacion = \TallerAbierto\Core\Env::get('GOOGLE_SITE_VERIFICATION');
 </head>
 <body>
 <a class="saltar" href="#contenido">Saltar al contenido</a>
+<div class="barra-donar">
+  <div class="wrap">
+    <span><b>Campaña activa:</b> ayúdanos a mantener TallerAbierto y verificar a los primeros maestros.</span>
+    <a href="<?= e(url_campana()) ?>" target="_blank" rel="noopener">Donar en GoFundMe ↗</a>
+  </div>
+</div>
 <header class="nav">
   <div class="wrap nav-in">
     <a class="brand" href="/"><b>taller</b>abierto<span>.mx</span></a>
@@ -59,6 +65,7 @@ $verificacion = \TallerAbierto\Core\Env::get('GOOGLE_SITE_VERIFICATION');
       <a href="/como-funciona"<?= str_starts_with((string) $ruta, '/como-funciona') ? ' aria-current="page"' : '' ?>>Cómo funciona</a>
       <a href="/cuenta"<?= str_starts_with((string) $ruta, '/cuenta') ? ' aria-current="page"' : '' ?>>Mi cuenta</a>
       <a href="/publicar"<?= str_starts_with((string) $ruta, '/publicar') ? ' aria-current="page"' : '' ?>>Publica tu oficio</a>
+      <a class="nav-apoyar" href="<?= e(url_campana()) ?>" target="_blank" rel="noopener">Apoyar</a>
     </nav>
     <a class="btn solid" href="/publicar">Publicar mi perfil</a>
   </div>
@@ -131,6 +138,10 @@ $verificacion = \TallerAbierto\Core\Env::get('GOOGLE_SITE_VERIFICATION');
   <a href="/publicar"<?= str_starts_with((string) $ruta, '/publicar') ? ' class="activo" aria-current="page"' : '' ?>>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
     Publicar
+  </a>
+  <a href="<?= e(url_campana()) ?>" target="_blank" rel="noopener">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.2-4.7-9.6-9.3C.7 7.8 3 4.2 6.9 4.2c2.1 0 3.7 1.1 5.1 2.9 1.4-1.8 3-2.9 5.1-2.9 3.9 0 6.2 3.6 4.5 7C19.2 15.8 12 20.5 12 20.5z"/></svg>
+    Donar
   </a>
   <a href="<?= !empty($_SESSION['maestro_id']) ? '/panel' : '/panel/entrar' ?>"<?= str_starts_with((string) $ruta, '/panel') ? ' class="activo" aria-current="page"' : '' ?>>
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
