@@ -6,7 +6,7 @@
   <div>
     <p class="kicker">Solicitudes</p>
     <h1>Quién te está buscando.</h1>
-    <p>Estos son los datos que dejaron para ti. Márcalas como contactadas o cerradas para llevar tu control.</p>
+    <p>Estos son los datos que dejaron para ti. Todas las solicitudes vienen de clientes con cuenta y correo verificado. Márcalas como contactadas o cerradas para llevar tu control.</p>
   </div>
 </div>
 
@@ -20,9 +20,12 @@
           <div>
             <b><?= e($c['nombre']) ?></b>
             <span class="pill <?= e($c['estado']) ?>"><?= e($c['estado']) ?></span>
+            <?php if (!empty($c['correo_verificado_en'])): ?><span class="pill publicado">Cuenta verificada</span><?php endif; ?>
           </div>
           <small><?= e(fecha_mes($c['creado_en'])) ?></small>
         </div>
+        <?php $correoCliente = (string) ($c['cuenta_correo'] ?? $c['correo_cliente'] ?? ''); ?>
+        <?php if ($correoCliente !== ''): ?><p class="p-email" style="margin:6px 0 0;font-size:12.5px"><a href="mailto:<?= e($correoCliente) ?>"><?= e($correoCliente) ?></a></p><?php endif; ?>
         <?php if (!empty($c['mensaje'])): ?><p class="p-mensaje"><?= nl2br(e($c['mensaje'])) ?></p><?php endif; ?>
         <div class="p-solicitud-pie">
           <a class="btn wa" href="https://wa.me/52<?= e(preg_replace('/\D+/', '', (string) $c['telefono'])) ?>" rel="noopener" target="_blank">WhatsApp <?= e($c['telefono']) ?></a>

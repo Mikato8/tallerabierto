@@ -13,6 +13,10 @@
     <h2>El primer paso: correo verificado</h2>
     <p>Al publicar un perfil enviamos un enlace al correo. Cuando la persona lo confirma, el perfil se activa automáticamente y aparece en el directorio con la etiqueta <b>“Correo verificado”</b>. Eso prueba que el correo existe, no que la identidad o el oficio estén revisados: para eso están los niveles siguientes.</p>
 
+    <h2>Cuentas verificadas en ambos lados</h2>
+    <p>Quien busca un oficio también crea una cuenta con correo confirmado y WhatsApp antes de pedir contacto. El maestro ve el nombre, correo y teléfono de una persona identificable, y quien busca ve que el perfil del maestro pasó por nuestra revisión. Así reducimos solicitudes falsas, spam y malentendidos.</p>
+    <p>La cuenta de cliente no es un aval de solvencia ni de identidad oficial: prueba que el correo existe y que hay un teléfono de contacto. Para los maestros, los niveles de identidad, domicilio y referencias siguen siendo la verificación de fondo.</p>
+
     <h2>Los tres niveles de identidad</h2>
     <div class="rejilla">
       <div class="caja"><b>Nivel 1 · Identidad</b><span>INE y teléfono verificados. El nombre coincide con el perfil.</span></div>

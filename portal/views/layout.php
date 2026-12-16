@@ -20,7 +20,8 @@ $error = Sesion::flash('error');
 <?php
 $esAdmin = str_starts_with((string) $ruta, '/admin');
 $esBusqueda = str_starts_with((string) $ruta, '/buscar');
-$robots = (seo_indexable() && !$esAdmin && !$esBusqueda && empty($noindex)) ? 'index, follow' : 'noindex, nofollow';
+$esCuenta = str_starts_with((string) $ruta, '/cuenta');
+$robots = (seo_indexable() && !$esAdmin && !$esBusqueda && !$esCuenta && empty($noindex)) ? 'index, follow' : 'noindex, nofollow';
 $canonical = canonical_url((string) $ruta);
 $baseUrl = rtrim((string) \TallerAbierto\Core\Env::get('APP_URL', 'https://tallerabierto.mx'), '/');
 $verificacion = \TallerAbierto\Core\Env::get('GOOGLE_SITE_VERIFICATION');
@@ -104,6 +105,7 @@ $verificacion = \TallerAbierto\Core\Env::get('GOOGLE_SITE_VERIFICATION');
           <li><a href="/sobre">Sobre TallerAbierto</a></li>
           <li><a href="/contacto">Contacto</a></li>
           <li><a href="/apoya">Apoya la campaña</a></li>
+          <li><a href="/cuenta">Mi cuenta de cliente</a></li>
           <li><a href="/panel/entrar">Entrar a mi panel</a></li>
           <li><a href="/salud">Estado del servicio</a></li>
         </ul>

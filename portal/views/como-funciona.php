@@ -3,12 +3,12 @@
   <div class="wrap" style="max-width:900px">
     <p class="kicker">Cómo funciona</p>
     <h1>Buscar, comparar y <em>hablar directo</em> con el maestro.</h1>
-    <p class="lead">Sin filas, sin intermediarios opacos y sin comisiones para quien busca. El trato es entre tú y la persona que hace el trabajo.</p>
+    <p class="lead">Sin filas, sin intermediarios opacos y sin comisiones para quien busca. El trato es entre tú y la persona que hace el trabajo; ambos lados tienen cuenta verificada.</p>
 
     <div class="rejilla">
       <div class="caja"><b>01 · Busca</b><span>Elige oficio y colonia. Mira precio desde, años de oficio, respuesta y verificación.</span></div>
       <div class="caja"><b>02 · Compara</b><span>Revisa fotos de trabajos, reseñas con fecha y el nivel de verificación de cada perfil.</span></div>
-      <div class="caja"><b>03 · Pide contacto</b><span>Déjanos tu nombre y WhatsApp. El maestro recibe la solicitud y te escribe.</span></div>
+      <div class="caja"><b>03 · Pide contacto</b><span>Crea tu cuenta verificada y pide contacto. El maestro recibe tu nombre, correo y WhatsApp y te escribe.</span></div>
     </div>
     <div class="rejilla">
       <div class="caja"><b>04 · Acuerda</b><span>Alcance, anticipo, fecha y garantía por escrito. Tú decides, sin presión.</span></div>
@@ -27,7 +27,7 @@
 
     <h2>Costos, claros</h2>
     <ul>
-      <li><strong>Para quien busca:</strong> $0. Buscar, ver perfiles y pedir contacto es gratis.</li>
+      <li><strong>Para quien busca:</strong> $0. Crear tu cuenta verificada, buscar, ver perfiles y pedir contacto es gratis.</li>
       <li><strong>Para el maestro:</strong> $0 durante la beta. Sin comisión por trabajo.</li>
       <li><strong>Pagos:</strong> por ahora el trato es directo entre las partes. TallerAbierto no retiene dinero.</li>
     </ul>

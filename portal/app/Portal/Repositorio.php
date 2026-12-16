@@ -214,12 +214,12 @@ final class Repositorio
         return ['id' => $id, 'slug' => $slug];
     }
 
-    public function registrarContacto(int $tallerId, string $nombre, string $telefono, string $mensaje, string $origen): void
+    public function registrarContacto(int $tallerId, string $nombre, string $telefono, string $mensaje, string $origen, ?int $usuarioId = null, string $correoCliente = ''): void
     {
         $ipHash = hash('sha256', ($_SERVER['REMOTE_ADDR'] ?? '') . '|tallerabierto');
         Db::ejecutar(
-            'INSERT INTO directorio.contactos (taller_id, nombre, telefono, mensaje, origen, ip_hash)
-             VALUES (:taller_id, :nombre, :telefono, :mensaje, :origen, :ip_hash)',
+            'INSERT INTO directorio.contactos (taller_id, nombre, telefono, mensaje, origen, ip_hash, usuario_id, correo_cliente)
+             VALUES (:taller_id, :nombre, :telefono, :mensaje, :origen, :ip_hash, :usuario_id, :correo_cliente)',
             [
                 'taller_id' => $tallerId,
                 'nombre' => $nombre,
@@ -227,6 +227,8 @@ final class Repositorio
                 'mensaje' => $mensaje,
                 'origen' => $origen,
                 'ip_hash' => $ipHash,
+                'usuario_id' => $usuarioId,
+                'correo_cliente' => $correoCliente,
             ]
         );
     }
@@ -269,7 +271,7 @@ final class Repositorio
     public function contactosAdmin(int $limite = 100): array
     {
         return Db::todos(
-            "SELECT c.*, t.nombre AS taller, t.slug AS taller_slug
+            "SELECT c.*, t.nombre AS taller, t.slug AS taller_slug, t.correo AS taller_correo
              FROM directorio.contactos c
              JOIN directorio.talleres t ON t.id = c.taller_id
              ORDER BY c.creado_en DESC
@@ -365,23 +367,78 @@ final class Repositorio
         );
     }
 
-    public function crearAcceso(string $correo): string
+    public function crearAcceso(string $correo, string $tipo = 'maestro', int $minutos = 30): string
     {
         $token = bin2hex(random_bytes(32));
         Db::insertar(
-            "INSERT INTO operacion.accesos (correo, token_hash, expira_en) VALUES (:correo, :hash, now() + interval '30 minutes')",
-            ['correo' => mb_strtolower(trim($correo)), 'hash' => hash('sha256', $token)]
+            "INSERT INTO operacion.accesos (correo, token_hash, expira_en, tipo)
+             VALUES (:correo, :hash, now() + (:minutos * interval '1 minute'), :tipo)",
+            ['correo' => mb_strtolower(trim($correo)), 'hash' => hash('sha256', $token), 'minutos' => $minutos, 'tipo' => $tipo]
         );
         return $token;
     }
 
     /** @return array<string,mixed>|null */
-    public function consumirAcceso(string $token): ?array
+    public function consumirAcceso(string $token, string $tipo = 'maestro'): ?array
     {
         $hash = hash('sha256', $token);
         $fila = Db::uno(
             "SELECT a.id, a.correo FROM operacion.accesos a
-             WHERE a.token_hash = :hash AND a.usado_en IS NULL AND a.expira_en > now()
+             WHERE a.token_hash = :hash AND a.usado_en IS NULL AND a.expira_en > now() AND a.tipo = :tipo
+             LIMIT 1",
+            ['hash' => $hash, 'tipo' => $tipo]
+        );
+        if ($fila === null) {
+            return null;
+        }
+        Db::ejecutar('UPDATE operacion.accesos SET usado_en = now() WHERE id = :id', ['id' => $fila['id']]);
+        return $this->porCorreo((string) $fila['correo']);
+    }
+
+    /** @return array<string,mixed>|null */
+    public function clientePorCorreo(string $correo): ?array
+    {
+        return Db::uno(
+            "SELECT * FROM nucleo.usuarios WHERE lower(correo) = lower(:correo) AND rol = 'usuario' LIMIT 1",
+            ['correo' => $correo]
+        );
+    }
+
+    /** @return array<string,mixed>|null */
+    public function clientePorId(int $id): ?array
+    {
+        return Db::uno("SELECT * FROM nucleo.usuarios WHERE id = :id AND rol = 'usuario' LIMIT 1", ['id' => $id]);
+    }
+
+    /** @return array<string,mixed> */
+    public function registrarCliente(string $nombre, string $correo, string $telefono): array
+    {
+        $correo = mb_strtolower(trim($correo));
+        $existente = $this->clientePorCorreo($correo);
+        if ($existente !== null) {
+            if ($existente['estado'] === 'pendiente') {
+                Db::ejecutar(
+                    "UPDATE nucleo.usuarios SET nombre = :nombre, telefono = :telefono WHERE id = :id",
+                    ['nombre' => $nombre, 'telefono' => $telefono, 'id' => $existente['id']]
+                );
+                $existente = $this->clientePorId((int) $existente['id']);
+            }
+            return $existente;
+        }
+        $id = Db::insertar(
+            "INSERT INTO nucleo.usuarios (nombre, correo, telefono, rol, estado) VALUES (:nombre, :correo, :telefono, 'usuario', 'pendiente')",
+            ['nombre' => $nombre, 'correo' => $correo, 'telefono' => $telefono]
+        );
+        return $this->clientePorId($id) ?? ['id' => $id, 'nombre' => $nombre, 'correo' => $correo, 'telefono' => $telefono, 'estado' => 'pendiente'];
+    }
+
+    /** @return array<string,mixed>|null */
+    public function consumirAccesoCliente(string $token): ?array
+    {
+        $hash = hash('sha256', $token);
+        $fila = Db::uno(
+            "SELECT id, correo FROM operacion.accesos
+             WHERE token_hash = :hash AND usado_en IS NULL AND expira_en > now() AND tipo = 'cliente'
              LIMIT 1",
             ['hash' => $hash]
         );
@@ -389,7 +446,26 @@ final class Repositorio
             return null;
         }
         Db::ejecutar('UPDATE operacion.accesos SET usado_en = now() WHERE id = :id', ['id' => $fila['id']]);
-        return $this->porCorreo((string) $fila['correo']);
+        $cliente = $this->clientePorCorreo((string) $fila['correo']);
+        if ($cliente === null) {
+            return null;
+        }
+        Db::ejecutar(
+            "UPDATE nucleo.usuarios
+             SET correo_verificado_en = COALESCE(correo_verificado_en, now()),
+                 estado = CASE WHEN estado = 'pendiente' THEN 'activo' ELSE estado END
+             WHERE id = :id",
+            ['id' => $cliente['id']]
+        );
+        return $this->clientePorId((int) $cliente['id']);
+    }
+
+    public function actualizarCliente(int $id, string $nombre, string $telefono): void
+    {
+        Db::ejecutar(
+            "UPDATE nucleo.usuarios SET nombre = :nombre, telefono = :telefono WHERE id = :id AND rol = 'usuario'",
+            ['nombre' => $nombre, 'telefono' => $telefono, 'id' => $id]
+        );
     }
 
     /** @return array<string,mixed> */
@@ -421,8 +497,26 @@ final class Repositorio
     public function contactosTaller(int $tallerId): array
     {
         return Db::todos(
-            'SELECT id, nombre, telefono, mensaje, estado, creado_en FROM directorio.contactos WHERE taller_id = :id ORDER BY creado_en DESC LIMIT 100',
+            "SELECT c.id, c.nombre, c.telefono, c.mensaje, c.estado, c.creado_en,
+                    c.correo_cliente, u.correo AS cuenta_correo, u.correo_verificado_en
+             FROM directorio.contactos c
+             LEFT JOIN nucleo.usuarios u ON u.id = c.usuario_id
+             WHERE c.taller_id = :id ORDER BY c.creado_en DESC LIMIT 100",
             ['id' => $tallerId]
+        );
+    }
+
+    /** @return array<int,array<string,mixed>> */
+    public function contactosCliente(int $usuarioId): array
+    {
+        return Db::todos(
+            "SELECT c.id, c.estado, c.mensaje, c.creado_en,
+                    t.nombre AS taller, t.slug AS taller_slug, o.nombre AS oficio
+             FROM directorio.contactos c
+             JOIN directorio.talleres t ON t.id = c.taller_id
+             JOIN directorio.oficios o ON o.id = t.oficio_id
+             WHERE c.usuario_id = :id ORDER BY c.creado_en DESC LIMIT 50",
+            ['id' => $usuarioId]
         );
     }
 

@@ -88,6 +88,8 @@ final class Correo
             . '<table style="width:100%;border-collapse:collapse;font-size:14px">'
             . '<tr><td style="padding:8px 0;border-bottom:1px solid #C6DCEB;color:#566E84;width:30%">Cliente</td><td style="padding:8px 0;border-bottom:1px solid #C6DCEB"><b>' . htmlspecialchars((string) $contacto['nombre'], ENT_QUOTES, 'UTF-8') . '</b></td></tr>'
             . '<tr><td style="padding:8px 0;border-bottom:1px solid #C6DCEB;color:#566E84">Teléfono</td><td style="padding:8px 0;border-bottom:1px solid #C6DCEB"><a href="tel:' . htmlspecialchars((string) $contacto['telefono'], ENT_QUOTES, 'UTF-8') . '">' . htmlspecialchars((string) $contacto['telefono'], ENT_QUOTES, 'UTF-8') . '</a></td></tr>'
+            . (!empty($contacto['correo']) ? '<tr><td style="padding:8px 0;border-bottom:1px solid #C6DCEB;color:#566E84">Correo</td><td style="padding:8px 0;border-bottom:1px solid #C6DCEB"><a href="mailto:' . htmlspecialchars((string) $contacto['correo'], ENT_QUOTES, 'UTF-8') . '">' . htmlspecialchars((string) $contacto['correo'], ENT_QUOTES, 'UTF-8') . '</a></td></tr>' : '')
+            . '<tr><td style="padding:8px 0;border-bottom:1px solid #C6DCEB;color:#566E84">Cuenta</td><td style="padding:8px 0;border-bottom:1px solid #C6DCEB"><b>Cliente con cuenta verificada</b></td></tr>'
             . '<tr><td style="padding:8px 0;border-bottom:1px solid #C6DCEB;color:#566E84">Mensaje</td><td style="padding:8px 0;border-bottom:1px solid #C6DCEB">' . nl2br(htmlspecialchars((string) ($contacto['mensaje'] ?: '—'), ENT_QUOTES, 'UTF-8')) . '</td></tr>'
             . '</table>';
         if ($admin !== null) {
@@ -106,6 +108,25 @@ final class Correo
             . '<p style="margin:22px 0"><a href="' . htmlspecialchars($enlace, ENT_QUOTES, 'UTF-8') . '" style="display:inline-block;background:#2F7FD1;color:#FFFFFF;text-decoration:none;padding:14px 22px;font-weight:bold;border-radius:2px">Entrar a mi panel</a></p>'
             . '<p style="color:#566E84;font-size:13px;line-height:1.6">Si no pediste este acceso, ignora el correo. Tu perfil no cambia.</p>';
         return self::enviarA($destino, 'Tu acceso al panel de TallerAbierto', self::plantilla('Tu acceso al panel', $cuerpo, 'Enlace de un solo uso · TallerAbierto.mx'));
+    }
+
+    /** Enlace de acceso de un solo uso para la cuenta de un cliente. */
+    public static function enviarAccesoCliente(array $cliente, string $enlace): bool
+    {
+        $cuerpo = '<p style="color:#566E84;line-height:1.6;margin:0 0 16px">Hola ' . htmlspecialchars((string) ($cliente['nombre'] ?? ''), ENT_QUOTES, 'UTF-8') . ', entra a tu cuenta para pedir contacto con un maestro. El enlace vence en 60 minutos y solo se puede usar una vez.</p>'
+            . '<p style="margin:22px 0"><a href="' . htmlspecialchars($enlace, ENT_QUOTES, 'UTF-8') . '" style="display:inline-block;background:#1E66D0;color:#FFFFFF;text-decoration:none;padding:14px 22px;font-weight:bold;border-radius:2px">Entrar a mi cuenta</a></p>'
+            . '<p style="color:#566E84;font-size:13px;line-height:1.6">Si no pediste este acceso, ignora el correo. Tu cuenta no cambia.</p>';
+        return self::enviarA((string) $cliente['correo'], 'Tu acceso a TallerAbierto', self::plantilla('Tu acceso a TallerAbierto', $cuerpo, 'Enlace de un solo uso · TallerAbierto.mx'));
+    }
+
+    /** Enlace para confirmar la cuenta de un cliente. */
+    public static function verificarCuentaCliente(array $cliente, string $enlace): bool
+    {
+        $cuerpo = '<p style="color:#566E84;line-height:1.6;margin:0 0 14px">Hola ' . htmlspecialchars((string) ($cliente['nombre'] ?? ''), ENT_QUOTES, 'UTF-8') . ', confirma tu correo para activar tu cuenta de cliente en TallerAbierto.</p>'
+            . '<p style="color:#566E84;line-height:1.6;margin:0 0 16px">Con tu cuenta verificada puedes pedir contacto a los maestros. El enlace vence en 48 horas.</p>'
+            . '<p style="margin:22px 0"><a href="' . htmlspecialchars($enlace, ENT_QUOTES, 'UTF-8') . '" style="display:inline-block;background:#1E66D0;color:#FFFFFF;text-decoration:none;padding:14px 22px;font-weight:bold;border-radius:2px">Confirmar mi cuenta</a></p>'
+            . '<p style="color:#566E84;font-size:13px;line-height:1.6">Si no creaste esta cuenta, ignora el correo. No se activará sin tu confirmación.</p>';
+        return self::enviarA((string) $cliente['correo'], 'Confirma tu cuenta en TallerAbierto', self::plantilla('Confirma tu cuenta', $cuerpo, 'Verificación de correo · TallerAbierto.mx'));
     }
 
     /** Enlace para activar el perfil recién publicado. */

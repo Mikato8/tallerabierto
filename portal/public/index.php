@@ -30,11 +30,11 @@ if (PHP_SAPI === 'cli-server') {
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
 header('Referrer-Policy: strict-origin-when-cross-origin');
-$indexable = seo_indexable() && !str_starts_with($ruta, '/admin') && !str_starts_with($ruta, '/panel') && !str_starts_with($ruta, '/buscar');
+$indexable = seo_indexable() && !str_starts_with($ruta, '/admin') && !str_starts_with($ruta, '/panel') && !str_starts_with($ruta, '/buscar') && !str_starts_with($ruta, '/cuenta');
 if (!$indexable) {
     header('X-Robots-Tag: noindex, nofollow');
 }
-if (str_starts_with($ruta, '/admin') || str_starts_with($ruta, '/panel')) {
+if (str_starts_with($ruta, '/admin') || str_starts_with($ruta, '/panel') || str_starts_with($ruta, '/cuenta')) {
     header('Cache-Control: no-store, private');
 }
 
@@ -88,6 +88,40 @@ function requerirMaestro(): array
     return $taller;
 }
 
+function clienteActual(): ?array
+{
+    Sesion::iniciar();
+    if (empty($_SESSION['cliente_id'])) {
+        return null;
+    }
+    global $repo;
+    $cliente = $repo->clientePorId((int) $_SESSION['cliente_id']);
+    if ($cliente === null || $cliente['estado'] !== 'activo' || empty($cliente['correo_verificado_en'])) {
+        unset($_SESSION['cliente_id']);
+        return null;
+    }
+    return $cliente;
+}
+
+function requerirCliente(): array
+{
+    $cliente = clienteActual();
+    if ($cliente === null) {
+        Sesion::flash('error', 'Entra o crea tu cuenta para pedir contacto.');
+        redirigir('/cuenta/entrar?next=' . rawurlencode($_SERVER['REQUEST_URI'] ?? '/'));
+    }
+    return $cliente;
+}
+
+function urlSiguienteSegura(?string $next, string $porDefecto = '/'): string
+{
+    $next = trim((string) $next);
+    if ($next === '' || !str_starts_with($next, '/') || str_starts_with($next, '//') || str_contains($next, '\\') || str_contains($next, "\n") || str_contains($next, "\r")) {
+        return $porDefecto;
+    }
+    return $next;
+}
+
 function verificarCsrfAdmin(): void
 {
     if (!Sesion::validarCsrf($_POST['csrf'] ?? null)) {
@@ -120,7 +154,7 @@ try {
     if ($ruta === '/robots.txt') {
         header('Content-Type: text/plain; charset=utf-8');
         if (seo_indexable()) {
-            echo "User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /panel\nDisallow: /buscar\n\nSitemap: https://tallerabierto.mx/sitemap.xml\n";
+            echo "User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /panel\nDisallow: /buscar\nDisallow: /cuenta\n\nSitemap: https://tallerabierto.mx/sitemap.xml\n";
         } else {
             echo "User-agent: *\nDisallow: /\n";
         }
@@ -330,6 +364,7 @@ try {
             'taller' => $taller,
             'servicios' => $repo->servicios((int) $taller['id']),
             'resenas' => $repo->resenas((int) $taller['id']),
+            'cliente' => clienteActual(),
             'noindex' => (bool) $taller['es_demo'],
             'jsonLd' => [
                 $negocio,
@@ -348,26 +383,221 @@ try {
         if ($taller === null) {
             noEncontrado();
         }
+        $cliente = clienteActual();
+        if ($cliente === null) {
+            Sesion::flash('error', 'Entra o crea tu cuenta para pedir contacto.');
+            redirigir('/cuenta/entrar?next=' . rawurlencode('/taller/' . $taller['slug'] . '#contacto'));
+        }
         if (!Sesion::validarCsrf($_POST['csrf'] ?? null)) {
             Sesion::flash('error', 'La sesión expiró. Intenta de nuevo.');
-            redirigir('/taller/' . $taller['slug']);
+            redirigir('/taller/' . $taller['slug'] . '#contacto');
         }
         if (!Sesion::permitirEnvio('contacto', 3, 600)) {
             Sesion::flash('error', 'Demasiadas solicitudes seguidas. Espera unos minutos.');
-            redirigir('/taller/' . $taller['slug']);
+            redirigir('/taller/' . $taller['slug'] . '#contacto');
         }
-        $nombre = soloTexto($_POST['nombre'] ?? '', 120);
-        $telefono = preg_replace('/\D+/', '', (string) ($_POST['telefono'] ?? ''));
         $mensaje = soloTexto($_POST['mensaje'] ?? '', 2000);
         $honeypot = soloTexto($_POST['sitio_web'] ?? '', 10);
-        if ($honeypot !== '' || mb_strlen($nombre) < 3 || strlen((string) $telefono) < 10) {
-            Sesion::flash('error', 'Revisa tu nombre y teléfono (10 dígitos).');
+        $nombre = (string) $cliente['nombre'];
+        $telefono = preg_replace('/\D+/', '', (string) ($cliente['telefono'] ?? ''));
+        if ($honeypot !== '') {
             redirigir('/taller/' . $taller['slug']);
         }
-        $repo->registrarContacto((int) $taller['id'], $nombre, (string) $telefono, $mensaje, 'ficha');
-        Correo::avisarContacto($taller, ['nombre' => $nombre, 'telefono' => (string) $telefono, 'mensaje' => $mensaje]);
+        if (strlen($telefono) < 10) {
+            Sesion::flash('error', 'Agrega un WhatsApp de 10 dígitos en Mi cuenta antes de pedir contacto.');
+            redirigir('/cuenta');
+        }
+        $repo->registrarContacto((int) $taller['id'], $nombre, $telefono, $mensaje, 'ficha', (int) $cliente['id'], (string) $cliente['correo']);
+        Correo::avisarContacto($taller, [
+            'nombre' => $nombre,
+            'telefono' => $telefono,
+            'correo' => (string) $cliente['correo'],
+            'mensaje' => $mensaje,
+        ]);
         Sesion::flash('exito', 'Listo. ' . $taller['nombre'] . ' recibirá tu solicitud y te contactará por teléfono.');
         redirigir('/gracias');
+    }
+
+    if ($ruta === '/cuenta/entrar' && $metodo === 'GET') {
+        if (clienteActual() !== null) {
+            redirigir(urlSiguienteSegura($_GET['next'] ?? null, '/cuenta'));
+        }
+        Vista::render('cuenta/entrar', [
+            'titulo' => 'Entrar a mi cuenta · TallerAbierto',
+            'descripcion' => 'Entra a tu cuenta de cliente para pedir contacto con maestros verificados.',
+            'next' => urlSiguienteSegura($_GET['next'] ?? null, '/'),
+            'correo' => filter_var($_GET['correo'] ?? '', FILTER_VALIDATE_EMAIL) ?: '',
+            'enviado' => isset($_GET['enviado']),
+        ]);
+        exit;
+    }
+
+    if ($ruta === '/cuenta/entrar' && $metodo === 'POST') {
+        $next = urlSiguienteSegura($_POST['next'] ?? null, '/');
+        $volver = '/cuenta/entrar?next=' . rawurlencode($next);
+        if (!Sesion::validarCsrf($_POST['csrf'] ?? null)) {
+            Sesion::flash('error', 'La sesión expiró. Intenta de nuevo.');
+            redirigir($volver);
+        }
+        if (!Sesion::permitirEnvio('cuenta-acceso', 5, 600)) {
+            Sesion::flash('error', 'Demasiados intentos seguidos. Espera unos minutos.');
+            redirigir($volver);
+        }
+        $correo = filter_var(trim((string) ($_POST['correo'] ?? '')), FILTER_VALIDATE_EMAIL) ?: '';
+        if ($correo === '') {
+            Sesion::flash('error', 'Escribe un correo válido.');
+            redirigir($volver);
+        }
+        $cliente = $repo->clientePorCorreo($correo);
+        if ($cliente !== null) {
+            $minutos = empty($cliente['correo_verificado_en']) ? 2880 : 60;
+            $token = $repo->crearAcceso((string) $cliente['correo'], 'cliente', $minutos);
+            $enlace = canonical_url('/cuenta/verificar/' . $token . '?next=' . rawurlencode($next));
+            if (empty($cliente['correo_verificado_en'])) {
+                Correo::verificarCuentaCliente($cliente, $enlace);
+            } else {
+                Correo::enviarAccesoCliente($cliente, $enlace);
+            }
+        }
+        Sesion::flash('exito', 'Si ese correo tiene cuenta, te enviamos un enlace de acceso. Revisa también spam.');
+        redirigir('/cuenta/entrar?enviado=1&next=' . rawurlencode($next));
+    }
+
+    if ($ruta === '/cuenta/registro' && $metodo === 'GET') {
+        if (clienteActual() !== null) {
+            redirigir(urlSiguienteSegura($_GET['next'] ?? null, '/cuenta'));
+        }
+        Vista::render('cuenta/registro', [
+            'titulo' => 'Crea tu cuenta · TallerAbierto',
+            'descripcion' => 'Crea tu cuenta verificada para pedir contacto con maestros de oficio. Gratis y sin contraseña.',
+            'next' => urlSiguienteSegura($_GET['next'] ?? null, '/'),
+            'correo' => filter_var($_GET['correo'] ?? '', FILTER_VALIDATE_EMAIL) ?: '',
+            'enviado' => isset($_GET['enviado']),
+            'datos' => ['nombre' => '', 'correo' => filter_var($_GET['correo'] ?? '', FILTER_VALIDATE_EMAIL) ?: '', 'telefono' => ''],
+            'errores' => [],
+        ]);
+        exit;
+    }
+
+    if ($ruta === '/cuenta/registro' && $metodo === 'POST') {
+        $next = urlSiguienteSegura($_POST['next'] ?? null, '/');
+        $datos = [
+            'nombre' => soloTexto($_POST['nombre'] ?? '', 120),
+            'correo' => filter_var(trim((string) ($_POST['correo'] ?? '')), FILTER_VALIDATE_EMAIL) ?: '',
+            'telefono' => preg_replace('/\D+/', '', (string) ($_POST['telefono'] ?? '')),
+        ];
+        $errores = [];
+        if (!Sesion::validarCsrf($_POST['csrf'] ?? null)) {
+            $errores[] = 'La sesión expiró. Intenta de nuevo.';
+        }
+        if (!Sesion::permitirEnvio('cuenta-registro', 5, 900)) {
+            $errores[] = 'Demasiados intentos seguidos. Espera unos minutos.';
+        }
+        if (mb_strlen($datos['nombre']) < 3) {
+            $errores[] = 'Escribe tu nombre completo.';
+        }
+        if ($datos['correo'] === '') {
+            $errores[] = 'Escribe un correo válido.';
+        }
+        if (strlen((string) $datos['telefono']) < 10) {
+            $errores[] = 'Escribe un WhatsApp de 10 dígitos.';
+        }
+        if ($errores === []) {
+            $cliente = $repo->registrarCliente($datos['nombre'], $datos['correo'], (string) $datos['telefono']);
+            $minutos = empty($cliente['correo_verificado_en']) ? 2880 : 60;
+            $token = $repo->crearAcceso((string) $cliente['correo'], 'cliente', $minutos);
+            $enlace = canonical_url('/cuenta/verificar/' . $token . '?next=' . rawurlencode($next));
+            if (empty($cliente['correo_verificado_en'])) {
+                Correo::verificarCuentaCliente($cliente, $enlace);
+                Sesion::flash('exito', 'Te enviamos un enlace a ' . $cliente['correo'] . '. Ábrelo para activar tu cuenta.');
+            } else {
+                Correo::enviarAccesoCliente($cliente, $enlace);
+                Sesion::flash('exito', 'Ya tienes cuenta con ese correo. Te enviamos un enlace para entrar.');
+            }
+            redirigir('/cuenta/registro?enviado=1&correo=' . rawurlencode((string) $cliente['correo']) . '&next=' . rawurlencode($next));
+        }
+        Vista::render('cuenta/registro', [
+            'titulo' => 'Crea tu cuenta · TallerAbierto',
+            'descripcion' => 'Crea tu cuenta verificada para pedir contacto con maestros de oficio. Gratis y sin contraseña.',
+            'next' => $next,
+            'correo' => $datos['correo'],
+            'enviado' => false,
+            'datos' => $datos,
+            'errores' => $errores,
+        ]);
+        exit;
+    }
+
+    if (preg_match('#^/cuenta/verificar/([a-f0-9]{64})$#', $ruta, $m) === 1 && $metodo === 'GET') {
+        $next = urlSiguienteSegura($_GET['next'] ?? null, '/cuenta');
+        $cliente = $repo->consumirAccesoCliente($m[1]);
+        if ($cliente === null) {
+            Vista::render('cuenta/verificar', [
+                'titulo' => 'Enlace vencido · TallerAbierto',
+                'descripcion' => 'El enlace de acceso ya se usó o venció.',
+                'next' => $next,
+            ]);
+            exit;
+        }
+        session_regenerate_id(true);
+        $_SESSION['cliente_id'] = (int) $cliente['id'];
+        Sesion::flash('exito', 'Tu cuenta está verificada. Ya puedes pedir contacto.');
+        redirigir($next);
+    }
+
+    if ($ruta === '/cuenta' && $metodo === 'GET') {
+        $cliente = clienteActual();
+        if ($cliente === null) {
+            redirigir('/cuenta/entrar');
+        }
+        Vista::render('cuenta/home', [
+            'titulo' => 'Mi cuenta · TallerAbierto',
+            'descripcion' => 'Tu cuenta de cliente en TallerAbierto.',
+            'cliente' => $cliente,
+            'contactos' => $repo->contactosCliente((int) $cliente['id']),
+            'errores' => [],
+        ]);
+        exit;
+    }
+
+    if ($ruta === '/cuenta' && $metodo === 'POST') {
+        $cliente = requerirCliente();
+        $errores = [];
+        $datos = [
+            'nombre' => soloTexto($_POST['nombre'] ?? '', 120),
+            'telefono' => preg_replace('/\D+/', '', (string) ($_POST['telefono'] ?? '')),
+        ];
+        if (!Sesion::validarCsrf($_POST['csrf'] ?? null)) {
+            $errores[] = 'La sesión expiró. Intenta de nuevo.';
+        }
+        if (mb_strlen($datos['nombre']) < 3) {
+            $errores[] = 'Escribe tu nombre completo.';
+        }
+        if (strlen((string) $datos['telefono']) < 10) {
+            $errores[] = 'Escribe un WhatsApp de 10 dígitos.';
+        }
+        if ($errores === []) {
+            $repo->actualizarCliente((int) $cliente['id'], $datos['nombre'], (string) $datos['telefono']);
+            Sesion::flash('exito', 'Tus datos se actualizaron.');
+            redirigir('/cuenta');
+        }
+        $cliente = array_merge($cliente, $datos);
+        Vista::render('cuenta/home', [
+            'titulo' => 'Mi cuenta · TallerAbierto',
+            'descripcion' => 'Tu cuenta de cliente en TallerAbierto.',
+            'cliente' => $cliente,
+            'contactos' => $repo->contactosCliente((int) $cliente['id']),
+            'errores' => $errores,
+        ]);
+        exit;
+    }
+
+    if ($ruta === '/cuenta/salir' && $metodo === 'POST') {
+        if (Sesion::validarCsrf($_POST['csrf'] ?? null)) {
+            unset($_SESSION['cliente_id']);
+            session_regenerate_id(true);
+        }
+        redirigir('/');
     }
 
     if ($ruta === '/publicar' && $metodo === 'GET') {

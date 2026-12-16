@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS nucleo.usuarios (
     password_hash VARCHAR(255),
     rol           VARCHAR(20) NOT NULL DEFAULT 'usuario',
     estado        VARCHAR(20) NOT NULL DEFAULT 'activo',
+    correo_verificado_en TIMESTAMPTZ,
     creado_en     TIMESTAMPTZ NOT NULL DEFAULT now(),
     CONSTRAINT ck_usuarios_rol CHECK (rol IN ('usuario','taller','editor','admin')),
     CONSTRAINT ck_usuarios_estado CHECK (estado IN ('activo','pendiente','suspendido'))
@@ -125,6 +126,8 @@ CREATE TABLE IF NOT EXISTS directorio.contactos (
     origen            VARCHAR(30) NOT NULL DEFAULT 'ficha',
     ip_hash           CHAR(64),
     estado            VARCHAR(20) NOT NULL DEFAULT 'nueva',
+    usuario_id        BIGINT REFERENCES nucleo.usuarios(id) ON DELETE SET NULL,
+    correo_cliente    VARCHAR(190),
     creado_en         TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_contactos_taller ON directorio.contactos (taller_id, creado_en DESC);
@@ -135,5 +138,6 @@ CREATE TABLE IF NOT EXISTS operacion.accesos (
     token_hash CHAR(64) NOT NULL UNIQUE,
     expira_en  TIMESTAMPTZ NOT NULL,
     usado_en   TIMESTAMPTZ,
+    tipo       VARCHAR(20) NOT NULL DEFAULT 'maestro',
     creado_en  TIMESTAMPTZ NOT NULL DEFAULT now()
 );

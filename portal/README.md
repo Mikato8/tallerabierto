@@ -22,14 +22,18 @@ portal/
 | `/oficios` | Catálogo de 118 oficios en 5 familias (técnicos, servicios, campo, urbanos, artesanales) |
 | `/publicar` | Alta de perfil; permite proponer un oficio nuevo (queda pendiente de revisión) |
 | `/buscar` | Búsqueda por texto, oficio, colonia y verificación |
-| `/taller/{slug}` | Ficha del taller + solicitud de contacto |
+| `/taller/{slug}` | Ficha del taller + solicitud de contacto (requiere cuenta de cliente verificada) |
 | `/publicar` | Alta de taller (queda en `pendiente` para revisión) |
 | `/gracias` | Confirmación |
 | `/salud` | Health check (incluye estado de la base) |
 | `/admin/entrar` | Acceso al panel (contraseña en `ADMIN_PASSWORD_HASH`) |
 | `/admin` | Panel: altas pendientes y últimas solicitudes |
 | `/admin/talleres` | Revisión, publicación, pausa y sello de verificado |
-| `/admin/contactos` | Solicitudes de contacto con teléfono |
+| `/admin/contactos` | Solicitudes de contacto con teléfono, correo y cuenta verificada |
+| `/cuenta/registro` | Alta de cliente: nombre, correo y WhatsApp; envía enlace de confirmación |
+| `/cuenta/entrar` | Acceso de cliente por enlace de un solo uso (sin contraseña) |
+| `/cuenta/verificar/{token}` | Confirma el correo del cliente, activa la cuenta e inicia sesión |
+| `/cuenta` | Datos del cliente y sus solicitudes de contacto |
 
 ## Administración
 
@@ -64,11 +68,12 @@ En el servidor, `/srv/tallerabierto/app/.env` es un enlace a `/srv/tallerabierto
 
 - Los 24 talleres del seed son de **demostración** (`es_demo = true`): sin teléfono ni WhatsApp real.
 - El portal envía `X-Robots-Tag: noindex` mientras sea demo; se quita al publicar talleres reales.
-- La solicitud de contacto se guarda en `directorio.contactos` con hash de IP (sin guardar la IP).
+- La solicitud de contacto se guarda en `directorio.contactos` con hash de IP (sin guardar la IP), `usuario_id` y `correo_cliente`.
+- Pedir contacto exige una cuenta de cliente con correo verificado; el maestro ve nombre, correo y WhatsApp de una persona identificable. El maestro sigue teniendo verificación por niveles (correo, identidad, domicilio, referencias).
 
 ## Correo
 
-Avisos por Resend: alta de taller pendiente y solicitud de contacto (al admin; copia al taller si tiene correo). Variables: `RESEND_API_KEY`, `MAIL_FROM`, `MAIL_REPLY_TO`, `MAIL_ADMIN`. El dominio `tallerabierto.mx` está verificado en Resend; el remitente y reply-to público es `TallerAbierto <informes@tallerabierto.mx>`.
+Avisos por Resend: alta de taller pendiente, solicitud de contacto (al admin; copia al taller si tiene correo) y enlaces de cuenta de cliente (confirmación y acceso). Variables: `RESEND_API_KEY`, `MAIL_FROM`, `MAIL_REPLY_TO`, `MAIL_ADMIN`. El dominio `tallerabierto.mx` está verificado en Resend; el remitente y reply-to público es `TallerAbierto <informes@tallerabierto.mx>`.
 
 ## SEO
 
@@ -78,6 +83,16 @@ Avisos por Resend: alta de taller pendiente y solicitud de contacto (al admin; c
 - JSON-LD: `WebSite`, `Organization`, `LocalBusiness`/tipos por oficio, `BreadcrumbList`, `CollectionPage`, `ItemList`.
 - `GOOGLE_SITE_VERIFICATION` imprime la meta de Search Console si se define.
 - Open Graph en `public/assets/og.png`.
+
+## Cuentas de cliente
+
+- **Por qué:** ambas partes deben ser identificables. El cliente confirma su correo y registra su WhatsApp antes de pedir contacto; el maestro ve una cuenta verificada, no un formulario anónimo.
+- **Alta:** `/cuenta/registro` crea `nucleo.usuarios` (`rol='usuario'`, `estado='pendiente'`) y envía un enlace de 48 h. Al abrirlo se marca `correo_verificado_en`, la cuenta pasa a `activo` y se inicia sesión (`cliente_id`).
+- **Acceso:** `/cuenta/entrar` envía un enlace de 60 min; no hay contraseñas.
+- **Solicitud:** solo con sesión de cliente verificada. Se guarda en `directorio.contactos` con `usuario_id` y `correo_cliente`; el panel del maestro muestra “Cuenta verificada” y el correo.
+- **Tokens:** `operacion.accesos.tipo` distingue `maestro` y `cliente`; son de un solo uso y vencen.
+- **Migración:** `database/migracion-cuentas-cliente.sql`.
+- **Privacidad:** nombre, correo, WhatsApp y mensaje se comparten solo con el maestro al que se pide contacto (ver `/aviso-de-privacidad`).
 
 ## Panel del maestro
 

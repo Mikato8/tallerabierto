@@ -21,7 +21,7 @@
         <p class="precio" style="font-size:24px;line-height:1.25">Una ficha que se puede comparar</p>
         <div class="meta">
           <span>· Perfil público con tu oficio y colonia</span>
-          <span>· Solicitudes de contacto con nombre y teléfono</span>
+          <span>· Solicitudes de contacto de clientes con cuenta verificada</span>
           <span>· Sello de verificado cuando completes la revisión</span>
           <span>· Herramientas de cotización en la siguiente fase</span>
         </div>

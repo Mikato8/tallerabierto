@@ -9,7 +9,7 @@
     <div>
       <p class="kicker">Directorio de oficios · México</p>
       <h1>El oficio que buscas,<br><em>en la colonia donde vives.</em></h1>
-      <p class="lead">Maestros herreros, carpinteros, electricistas y panaderos con verificación por niveles: correo confirmado, identidad y domicilio revisados cuando aplica. Contacto directo y sin comisiones para quien busca.</p>
+      <p class="lead">Maestros herreros, carpinteros, electricistas y panaderos con verificación por niveles: correo confirmado, identidad y domicilio revisados cuando aplica. Contacto directo, con cuenta verificada en ambos lados y sin comisiones para quien busca.</p>
       <form class="search" action="/buscar" method="get" role="search">
         <div class="search-field">
           <label for="q">¿Qué necesitas?</label>
@@ -34,7 +34,7 @@
       </div>
       <div class="hero-badges">
         <span>Verificación por niveles</span>
-        <span>Reseñas con trabajo</span>
+        <span>Cuentas verificadas en ambos lados</span>
         <span>0% comisión al cliente</span>
       </div>
       <div class="trustline">
@@ -108,7 +108,7 @@
     </div>
     <div class="pasos3">
       <div class="paso"><span class="n">01</span><h3>Busca por oficio</h3><p>Filtra por oficio y colonia. Mira precio desde, reseñas y verificación.</p></div>
-      <div class="paso"><span class="n">02</span><h3>Pide contacto</h3><p>Déjanos tu nombre y WhatsApp. El maestro recibe la solicitud y te escribe.</p></div>
+      <div class="paso"><span class="n">02</span><h3>Crea tu cuenta y pide contacto</h3><p>Verificamos tu correo; el maestro recibe tu nombre, correo y WhatsApp y te escribe.</p></div>
       <div class="paso"><span class="n">03</span><h3>Acuerda por escrito</h3><p>Alcance, anticipo, fecha y garantía. Todo claro antes de empezar.</p></div>
     </div>
   </div>
@@ -139,7 +139,8 @@
     </div>
     <div class="faq">
       <details><summary>¿Cómo sé que un maestro está verificado?</summary><p>Su perfil muestra el nivel de verificación y la fecha. El nivel 3 significa identidad, domicilio y dos referencias revisadas. Si no tiene sello, sigue en proceso: puedes contactarlo, pero te lo decimos claro.</p></details>
-      <details><summary>¿TallerAbierto cobra comisión?</summary><p>No. Buscar y contactar es gratis para el cliente. El maestro paga solo si decide usar las herramientas de cobro o visibilidad premium, más adelante.</p></details>
+      <details><summary>¿Necesito cuenta para pedir contacto?</summary><p>Sí. Para cuidar a ambas partes, quien busca crea una cuenta gratuita con correo confirmado y WhatsApp antes de pedir contacto. El maestro ve tu nombre, correo y teléfono; tú ves su nivel de verificación. No pedimos contraseña ni tarjeta.</p></details>
+      <details><summary>¿TallerAbierto cobra comisión?</summary><p>No. Crear tu cuenta, buscar y contactar es gratis para el cliente. El maestro paga solo si decide usar las herramientas de cobro o visibilidad premium, más adelante.</p></details>
       <details><summary>¿Qué pasa si el trabajo sale mal?</summary><p>Documentamos la solicitud y acompañamos la mediación. No somos árbitros ni aseguradora: antes de contratar, pide alcance y garantía por escrito. En <a href="/confianza">/confianza</a> explicamos hasta dónde llega nuestro acompañamiento.</p></details>
       <details><summary>¿Los perfiles de ejemplo son reales?</summary><p>Los perfiles marcados como “ejemplo” son ilustrativos y no tienen teléfono real. Los talleres reales se publican después de la verificación y se marcan como verificados.</p></details>
     </div>

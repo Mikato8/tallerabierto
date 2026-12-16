@@ -137,31 +137,40 @@ $galeria = is_array($galeria) ? array_values(array_filter(array_map('foto_url', 
         <?php endif; ?>
 
         <h2 style="margin-top:36px" id="contacto">Pedir contacto</h2>
-        <form class="form" method="post" action="/taller/<?= e($taller['slug']) ?>/contacto">
-          <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
-          <p class="sub">Déjanos tu nombre y teléfono. Le pasamos la solicitud al maestro y te contacta. Sin costo y sin registro.</p>
-          <div class="campo">
-            <label for="nombre">Tu nombre</label>
-            <input id="nombre" name="nombre" required minlength="3" maxlength="120" autocomplete="name">
+        <?php if (!empty($cliente)): ?>
+          <div class="cuenta-box" style="margin-bottom:14px">
+            <span class="badge-verif">Cuenta verificada</span>
+            <p style="margin:8px 0 0">Pides contacto como <b><?= e($cliente['nombre']) ?></b> · <?= e($cliente['correo']) ?> · WhatsApp <?= e($cliente['telefono'] ?? '') ?></p>
+            <p class="nota" style="margin-bottom:0">El maestro verá tu nombre, correo y WhatsApp para responderte. <a href="/cuenta">Editar mis datos</a></p>
           </div>
-          <div class="campo">
-            <label for="telefono">Tu teléfono (WhatsApp)</label>
-            <input id="telefono" name="telefono" required inputmode="tel" pattern="[0-9+\s-]{10,15}" maxlength="15" autocomplete="tel" placeholder="33 1234 5678">
+          <form class="form" method="post" action="/taller/<?= e($taller['slug']) ?>/contacto">
+            <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
+            <p class="sub">Cuéntale qué necesitas. Le pasamos tu solicitud y te contacta por WhatsApp o correo.</p>
+            <div class="campo">
+              <label for="mensaje">¿Qué necesitas? (opcional)</label>
+              <textarea id="mensaje" name="mensaje" maxlength="2000" placeholder="Una reja de 2.4 m para casa, con instalación…"></textarea>
+            </div>
+            <div class="oculto" aria-hidden="true"><label>Sitio web<input type="text" name="sitio_web" tabindex="-1" autocomplete="off"></label></div>
+            <button class="btn solid" type="submit">Enviar solicitud</button>
+            <p style="font-size:11.5px;color:var(--suave);margin-top:12px">Al enviar aceptas que compartamos tu nombre, correo y WhatsApp con este maestro para esta solicitud. Tu solicitud queda registrada en tu cuenta.</p>
+          </form>
+        <?php else: ?>
+          <div class="cuenta-box">
+            <h3 style="margin-top:0">Para pedir contacto, crea tu cuenta verificada</h3>
+            <p>Ahora ambos lados tienen cuenta: tú sabes a quién escribes y el maestro sabe quién lo contacta. Es gratis y toma menos de un minuto.</p>
+            <p style="margin:14px 0 8px">
+              <a class="btn solid" href="/cuenta/registro?next=<?= e(rawurlencode('/taller/' . $taller['slug'] . '#contacto')) ?>">Crear mi cuenta gratis</a>
+              <a class="btn" href="/cuenta/entrar?next=<?= e(rawurlencode('/taller/' . $taller['slug'] . '#contacto')) ?>">Ya tengo cuenta</a>
+            </p>
+            <p class="nota" style="margin-bottom:0">Solo pedimos nombre, correo y WhatsApp. Confirmas tu correo con un enlace antes de enviar la solicitud.</p>
           </div>
-          <div class="campo">
-            <label for="mensaje">¿Qué necesitas? (opcional)</label>
-            <textarea id="mensaje" name="mensaje" maxlength="2000" placeholder="Una reja de 2.4 m para casa, con instalación…"></textarea>
-          </div>
-          <div class="oculto" aria-hidden="true"><label>Sitio web<input type="text" name="sitio_web" tabindex="-1" autocomplete="off"></label></div>
-          <button class="btn solid" type="submit">Enviar solicitud</button>
-          <p style="font-size:11.5px;color:var(--suave);margin-top:12px">Al enviar aceptas que te contactemos para esta solicitud. No compartimos tus datos con terceros.</p>
-        </form>
+        <?php endif; ?>
       </div>
 
       <aside>
         <h2 style="font-size:20px">Cómo contratar</h2>
         <div class="pasos3" style="grid-template-columns:1fr;border:1.5px solid var(--linea)">
-          <div class="paso" style="border-right:0"><span class="n">01</span><h3 style="font-size:18px">Pide contacto</h3><p>Te escribe el maestro por WhatsApp o teléfono.</p></div>
+          <div class="paso" style="border-right:0"><span class="n">01</span><h3 style="font-size:18px">Crea tu cuenta y pide contacto</h3><p>Verificamos tu correo y el maestro te escribe por WhatsApp o correo.</p></div>
           <div class="paso" style="border-right:0"><span class="n">02</span><h3 style="font-size:18px">Acuerda por escrito</h3><p>Alcance, anticipo y fecha. Pide garantía por escrito.</p></div>
           <div class="paso" style="border-right:0"><span class="n">03</span><h3 style="font-size:18px">Deja reseña</h3><p>Solo después del trabajo. Así crece la confianza.</p></div>
         </div>
