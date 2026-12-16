@@ -665,4 +665,214 @@ final class Repositorio
     {
         Db::ejecutar('UPDATE directorio.talleres SET logo = :logo WHERE id = :id', ['logo' => $ruta, 'id' => $tallerId]);
     }
+
+
+    // ---------- Reportes y moderación ----------
+
+    public function registrarReporte(array $datos): int
+    {
+        $ipHash = hash('sha256', ($_SERVER['REMOTE_ADDR'] ?? '') . '|reportes|tallerabierto');
+        return Db::insertar(
+            "INSERT INTO operacion.reportes
+                (tipo_objetivo, taller_id, usuario_id, objetivo_nombre, motivo, objeto, detalle, correo_reportante,
+                 reportado_por_usuario_id, reportado_por_taller_id, ip_hash)
+             VALUES
+                (:tipo_objetivo, :taller_id, :usuario_id, :objetivo_nombre, :motivo, :objeto, :detalle, :correo_reportante,
+                 :reportado_por_usuario_id, :reportado_por_taller_id, :ip_hash)",
+            [
+                'tipo_objetivo' => $datos['tipo_objetivo'],
+                'taller_id' => $datos['taller_id'] ?? null,
+                'usuario_id' => $datos['usuario_id'] ?? null,
+                'objetivo_nombre' => $datos['objetivo_nombre'] ?? '',
+                'motivo' => $datos['motivo'],
+                'objeto' => $datos['objeto'] ?? 'perfil',
+                'detalle' => $datos['detalle'] ?? '',
+                'correo_reportante' => $datos['correo_reportante'] ?? null,
+                'reportado_por_usuario_id' => $datos['reportado_por_usuario_id'] ?? null,
+                'reportado_por_taller_id' => $datos['reportado_por_taller_id'] ?? null,
+                'ip_hash' => $ipHash,
+            ]
+        );
+    }
+
+    private const SELECT_REPORTE = "SELECT r.*,
+                t.nombre AS taller_nombre, t.slug AS taller_slug, t.estado AS taller_estado,
+                t.foto AS taller_foto, t.logo AS taller_logo, t.correo AS taller_correo,
+                t.whatsapp AS taller_whatsapp, t.descripcion AS taller_descripcion,
+                t.colonia AS taller_colonia, t.municipio AS taller_municipio,
+                t.es_demo AS taller_demo, o.nombre AS taller_oficio,
+                u.nombre AS usuario_nombre, u.correo AS usuario_correo,
+                u.telefono AS usuario_telefono, u.estado AS usuario_estado,
+                u.correo_verificado_en AS usuario_verificado_en, u.creado_en AS usuario_creado_en,
+                ru.nombre AS reportero_usuario, ru.correo AS reportero_usuario_correo,
+                rt.nombre AS reportero_taller, rt.correo AS reportero_taller_correo
+         FROM operacion.reportes r
+         LEFT JOIN directorio.talleres t ON t.id = r.taller_id
+         LEFT JOIN directorio.oficios o ON o.id = t.oficio_id
+         LEFT JOIN nucleo.usuarios u ON u.id = r.usuario_id
+         LEFT JOIN nucleo.usuarios ru ON ru.id = r.reportado_por_usuario_id
+         LEFT JOIN directorio.talleres rt ON rt.id = r.reportado_por_taller_id";
+
+    /** @return array<string,mixed>|null */
+    public function reportePorId(int $id): ?array
+    {
+        return Db::uno(self::SELECT_REPORTE . ' WHERE r.id = :id LIMIT 1', ['id' => $id]);
+    }
+
+    /** @return array<int,array<string,mixed>> */
+    public function reportesAdmin(string $estado = 'todos', string $motivo = 'todos'): array
+    {
+        $where = [];
+        $params = [];
+        if (in_array($estado, ['nuevo', 'revisado', 'resuelto', 'descartado'], true)) {
+            $where[] = 'r.estado = :estado';
+            $params['estado'] = $estado;
+        }
+        if (array_key_exists($motivo, motivos_reporte())) {
+            $where[] = 'r.motivo = :motivo';
+            $params['motivo'] = $motivo;
+        }
+        $sql = self::SELECT_REPORTE;
+        if ($where !== []) {
+            $sql .= ' WHERE ' . implode(' AND ', $where);
+        }
+        $sql .= " ORDER BY CASE r.estado WHEN 'nuevo' THEN 0 WHEN 'revisado' THEN 1 ELSE 2 END, r.creado_en DESC LIMIT 200";
+        return Db::todos($sql, $params);
+    }
+
+    /** @return array{total:int,nuevos:int,revisados:int,resueltos:int,descartados:int} */
+    public function contarReportes(): array
+    {
+        $fila = Db::uno(
+            "SELECT COUNT(*) AS total,
+                    COUNT(*) FILTER (WHERE estado = 'nuevo') AS nuevos,
+                    COUNT(*) FILTER (WHERE estado = 'revisado') AS revisados,
+                    COUNT(*) FILTER (WHERE estado = 'resuelto') AS resueltos,
+                    COUNT(*) FILTER (WHERE estado = 'descartado') AS descartados
+             FROM operacion.reportes"
+        ) ?? [];
+        return [
+            'total' => (int) ($fila['total'] ?? 0),
+            'nuevos' => (int) ($fila['nuevos'] ?? 0),
+            'revisados' => (int) ($fila['revisados'] ?? 0),
+            'resueltos' => (int) ($fila['resueltos'] ?? 0),
+            'descartados' => (int) ($fila['descartados'] ?? 0),
+        ];
+    }
+
+    public function contarReportesNuevos(): int
+    {
+        $fila = Db::uno("SELECT COUNT(*) AS c FROM operacion.reportes WHERE estado = 'nuevo'");
+        return (int) ($fila['c'] ?? 0);
+    }
+
+    private function borrarUpload(?string $ruta): void
+    {
+        $ruta = ltrim((string) $ruta, '/');
+        if ($ruta === '' || !str_starts_with($ruta, 'uploads/')) {
+            return;
+        }
+        $public = realpath(dirname(__DIR__, 2) . '/public');
+        $abs = realpath(dirname(__DIR__, 2) . '/public/' . $ruta);
+        if ($public !== false && $abs !== false && str_starts_with($abs, $public . DIRECTORY_SEPARATOR) && is_file($abs)) {
+            @unlink($abs);
+        }
+    }
+
+    /**
+     * Aplica una acción de moderación y actualiza el reporte.
+     * Devuelve un mensaje para el admin, o null si el reporte/acción no es válido.
+     */
+    public function procesarReporte(int $reporteId, string $accion, string $nota = ''): ?string
+    {
+        $r = $this->reportePorId($reporteId);
+        if ($r === null) {
+            return null;
+        }
+        $nota = mb_substr(trim($nota), 0, 2000);
+        $validas = ['revisar', 'resolver', 'descartar', 'pausar_taller', 'baja_taller', 'reactivar_taller', 'quitar_foto', 'quitar_logo', 'suspender_usuario', 'reactivar_usuario'];
+        if (!in_array($accion, $validas, true)) {
+            return null;
+        }
+
+        if ($accion === 'revisar') {
+            if (in_array($r['estado'], ['resuelto', 'descartado'], true)) {
+                return null;
+            }
+            Db::ejecutar(
+                "UPDATE operacion.reportes SET estado = 'revisado', revisado_en = COALESCE(revisado_en, now()),
+                        nota_admin = COALESCE(NULLIF(:nota, ''), nota_admin) WHERE id = :id",
+                ['nota' => $nota, 'id' => $reporteId]
+            );
+            return 'Reporte marcado en revisión.';
+        }
+
+        if ($accion === 'resolver' || $accion === 'descartar') {
+            $estado = $accion === 'resolver' ? 'resuelto' : 'descartado';
+            Db::ejecutar(
+                "UPDATE operacion.reportes SET estado = :estado, accion = :accion,
+                        revisado_en = COALESCE(revisado_en, now()), resuelto_en = now(),
+                        nota_admin = COALESCE(NULLIF(:nota, ''), nota_admin) WHERE id = :id",
+                ['estado' => $estado, 'accion' => $accion, 'nota' => $nota, 'id' => $reporteId]
+            );
+            return $accion === 'resolver' ? 'Reporte marcado como resuelto.' : 'Reporte descartado.';
+        }
+
+        $mensaje = '';
+        if (in_array($accion, ['pausar_taller', 'baja_taller', 'reactivar_taller', 'quitar_foto', 'quitar_logo'], true)) {
+            if ($r['tipo_objetivo'] !== 'taller' || empty($r['taller_id'])) {
+                return 'Este reporte no apunta a un taller.';
+            }
+            $tallerId = (int) $r['taller_id'];
+            if ($accion === 'pausar_taller') {
+                Db::ejecutar("UPDATE directorio.talleres SET estado = 'pausado' WHERE id = :id", ['id' => $tallerId]);
+                $mensaje = 'Perfil pausado y oculto del directorio.';
+            } elseif ($accion === 'baja_taller') {
+                Db::ejecutar("UPDATE directorio.talleres SET estado = 'rechazado' WHERE id = :id", ['id' => $tallerId]);
+                $mensaje = 'Perfil dado de baja y oculto del directorio.';
+            } elseif ($accion === 'reactivar_taller') {
+                Db::ejecutar("UPDATE directorio.talleres SET estado = 'publicado' WHERE id = :id", ['id' => $tallerId]);
+                $this->activarOficioDeTaller($tallerId);
+                $mensaje = 'Perfil reactivado y publicado.';
+            } elseif ($accion === 'quitar_foto') {
+                $this->borrarUpload($r['taller_foto'] ?? null);
+                Db::ejecutar('UPDATE directorio.talleres SET foto = NULL WHERE id = :id', ['id' => $tallerId]);
+                $mensaje = 'Foto de portada retirada.';
+            } else {
+                $this->borrarUpload($r['taller_logo'] ?? null);
+                Db::ejecutar('UPDATE directorio.talleres SET logo = NULL WHERE id = :id', ['id' => $tallerId]);
+                $mensaje = 'Logo retirado.';
+            }
+        } elseif (in_array($accion, ['suspender_usuario', 'reactivar_usuario'], true)) {
+            if ($r['tipo_objetivo'] !== 'usuario' || empty($r['usuario_id'])) {
+                return 'Este reporte no apunta a una cuenta de cliente.';
+            }
+            $usuarioId = (int) $r['usuario_id'];
+            if ($accion === 'suspender_usuario') {
+                Db::ejecutar("UPDATE nucleo.usuarios SET estado = 'suspendido' WHERE id = :id AND rol = 'usuario'", ['id' => $usuarioId]);
+                $correo = (string) ($r['usuario_correo'] ?? '');
+                if ($correo !== '') {
+                    Db::ejecutar(
+                        "UPDATE operacion.accesos SET usado_en = now()
+                         WHERE lower(correo) = lower(:correo) AND tipo = 'cliente' AND usado_en IS NULL",
+                        ['correo' => $correo]
+                    );
+                }
+                $mensaje = 'Cuenta de cliente suspendida y dada de baja; ya no puede entrar ni pedir contacto.';
+            } else {
+                Db::ejecutar("UPDATE nucleo.usuarios SET estado = 'activo' WHERE id = :id AND rol = 'usuario'", ['id' => $usuarioId]);
+                $mensaje = 'Cuenta de cliente reactivada.';
+            }
+        } else {
+            return null;
+        }
+
+        Db::ejecutar(
+            "UPDATE operacion.reportes SET estado = 'resuelto', accion = :accion,
+                    revisado_en = COALESCE(revisado_en, now()), resuelto_en = now(),
+                    nota_admin = COALESCE(NULLIF(:nota, ''), nota_admin) WHERE id = :id",
+            ['accion' => $accion, 'nota' => $nota, 'id' => $reporteId]
+        );
+        return $mensaje;
+    }
 }

@@ -129,6 +129,63 @@ final class Correo
         return self::enviarA((string) $cliente['correo'], 'Confirma tu cuenta en TallerAbierto', self::plantilla('Confirma tu cuenta', $cuerpo, 'Verificación de correo · TallerAbierto.mx'));
     }
 
+    /** Alerta inmediata al admin cuando un usuario reporta un perfil, foto o cuenta. */
+    public static function alertaReporte(array $reporte, ?array $taller, ?array $usuario, string $enlaceAdmin): bool
+    {
+        $admin = self::admin();
+        if ($admin === null) {
+            return false;
+        }
+        $e = static fn ($v): string => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
+        $objetivo = $taller !== null
+            ? 'Taller: ' . (string) ($taller['nombre'] ?? '') . ' (' . (string) ($taller['slug'] ?? '') . ')'
+            : ($usuario !== null ? 'Cuenta de cliente: ' . (string) ($usuario['nombre'] ?? '') . ' · ' . (string) ($usuario['correo'] ?? '') : 'Objetivo no disponible');
+        $reportante = 'Anónimo';
+        if (!empty($reporte['reportero_usuario'])) {
+            $reportante = (string) $reporte['reportero_usuario'] . ' · ' . (string) ($reporte['reportero_usuario_correo'] ?? '');
+        } elseif (!empty($reporte['reportero_taller'])) {
+            $reportante = 'Maestro: ' . (string) $reporte['reportero_taller'] . ' · ' . (string) ($reporte['reportero_taller_correo'] ?? '');
+        }
+        if (!empty($reporte['correo_reportante']) && !str_contains($reportante, (string) $reporte['correo_reportante'])) {
+            $reportante .= ' · contacto: ' . (string) $reporte['correo_reportante'];
+        }
+        $urgente = in_array((string) ($reporte['motivo'] ?? ''), ['pornografia', 'drogas', 'servicios_prohibidos', 'delitos'], true);
+        $cuerpo = '<p style="color:#566E84;line-height:1.6;margin:0 0 14px">' . ($urgente ? '<b>Reporte de posible contenido ilegal o prohibido.</b> Revísalo lo antes posible.' : 'Entró un reporte nuevo de la comunidad.') . '</p>'
+            . '<table style="width:100%;border-collapse:collapse;font-size:14px">'
+            . '<tr><td style="padding:8px 0;border-bottom:1px solid #C6DCEB;color:#566E84;width:32%">Reporte</td><td style="padding:8px 0;border-bottom:1px solid #C6DCEB"><b>#' . (int) $reporte['id'] . '</b></td></tr>'
+            . '<tr><td style="padding:8px 0;border-bottom:1px solid #C6DCEB;color:#566E84">Objetivo</td><td style="padding:8px 0;border-bottom:1px solid #C6DCEB">' . $e($objetivo) . '</td></tr>'
+            . '<tr><td style="padding:8px 0;border-bottom:1px solid #C6DCEB;color:#566E84">Motivo</td><td style="padding:8px 0;border-bottom:1px solid #C6DCEB"><b>' . $e(etiqueta_motivo_reporte((string) $reporte['motivo'])) . '</b></td></tr>'
+            . '<tr><td style="padding:8px 0;border-bottom:1px solid #C6DCEB;color:#566E84">Qué reporta</td><td style="padding:8px 0;border-bottom:1px solid #C6DCEB">' . $e(objetos_reporte()[(string) $reporte['objeto']] ?? (string) $reporte['objeto']) . '</td></tr>'
+            . '<tr><td style="padding:8px 0;border-bottom:1px solid #C6DCEB;color:#566E84">Reporta</td><td style="padding:8px 0;border-bottom:1px solid #C6DCEB">' . $e($reportante) . '</td></tr>'
+            . '<tr><td style="padding:8px 0;border-bottom:1px solid #C6DCEB;color:#566E84">Detalle</td><td style="padding:8px 0;border-bottom:1px solid #C6DCEB">' . nl2br($e((string) ($reporte['detalle'] ?: '—'))) . '</td></tr>'
+            . '</table>'
+            . '<p style="margin:20px 0 0"><a href="' . $e($enlaceAdmin) . '" style="display:inline-block;background:#1E66D0;color:#FFFFFF;text-decoration:none;padding:12px 18px;font-weight:bold">Revisar reporte en el panel</a></p>'
+            . '<p style="color:#566E84;font-size:12px;line-height:1.5;margin-top:14px">Puedes pausar o dar de baja el perfil, quitar fotos, suspender la cuenta o descartar el reporte. Si hay delito, conserva evidencia y canaliza a las autoridades.</p>';
+        return self::enviarA(
+            $admin,
+            '[ALERTA] Reporte #' . (int) $reporte['id'] . ': ' . etiqueta_motivo_reporte((string) $reporte['motivo']),
+            self::plantilla('Nuevo reporte de usuario', $cuerpo, 'Moderación · TallerAbierto.mx')
+        );
+    }
+
+    /** Aviso a quien reportó cuando el reporte se resuelve o se descarta. */
+    public static function avisarResolucionReporte(array $reporte, string $enlace): bool
+    {
+        $destino = trim((string) ($reporte['correo_reportante'] ?? ''));
+        if (!filter_var($destino, FILTER_VALIDATE_EMAIL)) {
+            return false;
+        }
+        $e = static fn ($v): string => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
+        $descartado = ($reporte['estado'] ?? '') === 'descartado';
+        $cuerpo = '<p style="color:#566E84;line-height:1.6;margin:0 0 14px">Revisamos tu reporte <b>#' . (int) $reporte['id'] . '</b> sobre <b>' . $e(etiqueta_motivo_reporte((string) $reporte['motivo'])) . '</b> en TallerAbierto.</p>'
+            . ($descartado
+                ? '<p style="color:#566E84;line-height:1.6;margin:0 0 14px">No encontramos fundamento suficiente para aplicar una acción. Si tienes más evidencia, puedes responder a este correo o hacer un nuevo reporte.</p>'
+                : '<p style="color:#566E84;line-height:1.6;margin:0 0 14px">Tomamos una acción sobre el contenido o la cuenta reportada, de acuerdo con nuestras reglas de moderación.</p>')
+            . '<p style="color:#566E84;line-height:1.6;margin:0 0 14px">No compartimos tu identidad con la persona reportada. Gracias por ayudar a cuidar la comunidad.</p>'
+            . '<p style="margin:22px 0"><a href="' . $e($enlace) . '" style="display:inline-block;background:#1E66D0;color:#FFFFFF;text-decoration:none;padding:12px 18px;font-weight:bold;border-radius:2px">Ir a TallerAbierto</a></p>';
+        return self::enviarA($destino, 'Revisamos tu reporte en TallerAbierto', self::plantilla('Tu reporte fue revisado', $cuerpo, 'Moderación · TallerAbierto.mx'));
+    }
+
     /** Enlace para activar el perfil recién publicado. */
     public static function verificarCorreo(array $taller, string $enlace): bool
     {

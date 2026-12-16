@@ -31,6 +31,11 @@
     <h2>Reseñas</h2>
     <p>Las reseñas se publican después de una solicitud de contacto. No se permiten reseñas falsas, pagadas o de personas que no contrataron el trabajo. Podemos retirar contenido que viole estas reglas.</p>
 
+    <h2>Contenido prohibido y reportes</h2>
+    <p>No se permite publicar ni solicitar, en perfiles, fotos, servicios, mensajes o reseñas: pornografía o contenido sexual explícito; servicios de damas de compañía, servicios sexuales, trata de personas o explotación sexual; drogas o sustancias ilegales; delitos, violencia o amenazas; acoso, discriminación o discurso de odio; fraude, estafa o suplantación de identidad; fotos de personas sin su consentimiento; ni cualquier contenido que viole la ley mexicana o los derechos de terceros.</p>
+    <p>Cualquier persona puede reportar contenido desde el enlace de reporte de la ficha o escribiendo a <a href="mailto:informes@tallerabierto.mx">informes@tallerabierto.mx</a>. Podemos retirar contenido, pausar o dar de baja perfiles, suspender cuentas de cliente y conservar evidencia para atender el reporte o colaborar con las autoridades. Las decisiones de moderación no implican una determinación judicial de responsabilidad.</p>
+    <p>Si hay riesgo inmediato o un delito en curso, llama al 911 y denuncia ante la Fiscalía o la autoridad competente. TallerAbierto no es un canal de emergencia ni una autoridad investigadora.</p>
+
     <h2>Límite de responsabilidad</h2>
     <p>TallerAbierto no responde por el resultado, los daños, los retrasos ni los incumplimientos del trabajo contratado. Nuestra responsabilidad se limita a mantener el directorio y documentar las solicitudes. En caso de conflicto, acompañamos la mediación sin obligar a las partes.</p>
 

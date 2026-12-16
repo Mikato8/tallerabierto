@@ -30,6 +30,9 @@ portal/
 | `/admin` | Panel: altas pendientes y últimas solicitudes |
 | `/admin/talleres` | Revisión, publicación, pausa y sello de verificado |
 | `/admin/contactos` | Solicitudes de contacto con teléfono, correo y cuenta verificada |
+| `/admin/reportes` | Bandeja de reportes de usuarios (filtros por estado y motivo) |
+| `/admin/reportes/{id}` | Detalle del reporte y acciones de moderación |
+| `/reportar` | Formulario público para reportar un perfil, foto o servicio; también desde el panel del maestro para reportar un cliente |
 | `/cuenta/registro` | Alta de cliente: nombre, correo y WhatsApp; envía enlace de confirmación |
 | `/cuenta/entrar` | Acceso de cliente por enlace de un solo uso (sin contraseña) |
 | `/cuenta/verificar/{token}` | Confirma el correo del cliente, activa la cuenta e inicia sesión |
@@ -83,6 +86,17 @@ Avisos por Resend: alta de taller pendiente, solicitud de contacto (al admin; co
 - JSON-LD: `WebSite`, `Organization`, `LocalBusiness`/tipos por oficio, `BreadcrumbList`, `CollectionPage`, `ItemList`.
 - `GOOGLE_SITE_VERIFICATION` imprime la meta de Search Console si se define.
 - Open Graph en `public/assets/og.png`.
+
+## Reportes y moderación
+
+- **Quién reporta:** visitantes (anónimo, con correo opcional), clientes con cuenta verificada y maestros. Los maestros reportan clientes desde `/panel/solicitudes`; en la ficha hay un enlace “Reportar…” para perfiles, fotos, servicios o reseñas.
+- **Motivos:** pornografía, drogas, servicios prohibidos (damas de compañía, servicios sexuales, trata), delitos/violencia, fraude, suplantación, acoso, fotos sin autorización y otro. Se guardan en `operacion.reportes` con `objetivo_nombre`, `correo_reportante`, cuenta que reporta y hash de IP.
+- **Alertas al admin:** cada reporte nuevo envía un correo a `informes@tallerabierto.mx` (`Correo::alertaReporte`), suma un badge rojo en la navegación de administración y aparece en `/admin` y `/admin/reportes`. El correo incluye el enlace directo al reporte.
+- **Acciones:** marcar en revisión, resolver, descartar; para talleres: pausar, dar de baja (`rechazado`), reactivar/publicar, quitar portada y quitar logo (borra el archivo); para clientes: suspender cuenta (invalida enlaces de acceso) o reactivar. Las acciones de objetivo marcan el reporte como resuelto y guardan `accion`, `nota_admin` y fechas.
+- **Aviso al reportero:** al resolver o descartar, si hay `correo_reportante`, se le envía un correo genérico sin revelar la identidad de nadie ni la nota interna (`Correo::avisarResolucionReporte`).
+- **Límites:** `/reportar` y `/admin/reportes` son `noindex`; `/reportar` está en `Disallow` de `robots.txt`. El formulario avisa que no es un canal de emergencia y que los delitos se denuncian ante la Fiscalía.
+- **Migración:** `database/migracion-reportes.sql`.
+- **Pendiente:** no hay revisión automática de imágenes; la moderación es humana. No se notifica al reportado durante la investigación para no entorpecerla.
 
 ## Cuentas de cliente
 

@@ -30,11 +30,11 @@ if (PHP_SAPI === 'cli-server') {
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
 header('Referrer-Policy: strict-origin-when-cross-origin');
-$indexable = seo_indexable() && !str_starts_with($ruta, '/admin') && !str_starts_with($ruta, '/panel') && !str_starts_with($ruta, '/buscar') && !str_starts_with($ruta, '/cuenta');
+$indexable = seo_indexable() && !str_starts_with($ruta, '/admin') && !str_starts_with($ruta, '/panel') && !str_starts_with($ruta, '/buscar') && !str_starts_with($ruta, '/cuenta') && !str_starts_with($ruta, '/reportar');
 if (!$indexable) {
     header('X-Robots-Tag: noindex, nofollow');
 }
-if (str_starts_with($ruta, '/admin') || str_starts_with($ruta, '/panel') || str_starts_with($ruta, '/cuenta')) {
+if (str_starts_with($ruta, '/admin') || str_starts_with($ruta, '/panel') || str_starts_with($ruta, '/cuenta') || str_starts_with($ruta, '/reportar')) {
     header('Cache-Control: no-store, private');
 }
 
@@ -122,6 +122,16 @@ function urlSiguienteSegura(?string $next, string $porDefecto = '/'): string
     return $next;
 }
 
+function reportesNuevos(): int
+{
+    global $repo;
+    try {
+        return $repo->contarReportesNuevos();
+    } catch (Throwable $e) {
+        return 0;
+    }
+}
+
 function verificarCsrfAdmin(): void
 {
     if (!Sesion::validarCsrf($_POST['csrf'] ?? null)) {
@@ -154,7 +164,7 @@ try {
     if ($ruta === '/robots.txt') {
         header('Content-Type: text/plain; charset=utf-8');
         if (seo_indexable()) {
-            echo "User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /panel\nDisallow: /buscar\nDisallow: /cuenta\n\nSitemap: https://tallerabierto.mx/sitemap.xml\n";
+            echo "User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /panel\nDisallow: /buscar\nDisallow: /cuenta\nDisallow: /reportar\n\nSitemap: https://tallerabierto.mx/sitemap.xml\n";
         } else {
             echo "User-agent: *\nDisallow: /\n";
         }
@@ -416,6 +426,139 @@ try {
         ]);
         Sesion::flash('exito', 'Listo. ' . $taller['nombre'] . ' recibirá tu solicitud y te contactará por teléfono.');
         redirigir('/gracias');
+    }
+
+    if ($ruta === '/reportar' && $metodo === 'GET') {
+        $taller = null;
+        $usuario = null;
+        $slug = soloTexto($_GET['taller'] ?? '', 160);
+        if ($slug !== '') {
+            $taller = $repo->porSlug($slug);
+            if ($taller === null) {
+                noEncontrado();
+            }
+        } else {
+            $usuarioId = (int) ($_GET['usuario'] ?? 0);
+            if ($usuarioId <= 0) {
+                noEncontrado();
+            }
+            if (maestroActual() === null && !adminAutenticado()) {
+                Sesion::flash('error', 'Entra a tu panel de maestro para reportar a un cliente.');
+                redirigir('/panel/entrar');
+            }
+            $usuario = $repo->clientePorId($usuarioId);
+            if ($usuario === null) {
+                noEncontrado();
+            }
+        }
+        $objetos = $usuario !== null
+            ? ['perfil' => 'El perfil del cliente', 'mensaje' => 'Un mensaje o solicitud', 'otro' => 'Otro contenido']
+            : objetos_reporte();
+        Vista::render('reportar', [
+            'titulo' => 'Reportar contenido · TallerAbierto',
+            'descripcion' => 'Reporta perfiles, fotos o servicios prohibidos.',
+            'noindex' => true,
+            'taller' => $taller,
+            'usuario' => $usuario,
+            'objetos' => $objetos,
+            'enviado' => isset($_GET['enviado']),
+            'datos' => [],
+            'errores' => [],
+            'cliente' => clienteActual(),
+            'maestro' => maestroActual(),
+        ]);
+        exit;
+    }
+
+    if ($ruta === '/reportar' && $metodo === 'POST') {
+        $tallerId = (int) ($_POST['taller_id'] ?? 0);
+        $usuarioId = (int) ($_POST['usuario_id'] ?? 0);
+        $taller = $tallerId > 0 ? $repo->porId($tallerId) : null;
+        $usuario = $usuarioId > 0 ? $repo->clientePorId($usuarioId) : null;
+        if (($taller === null && $usuario === null) || ($taller !== null && $usuario !== null)) {
+            noEncontrado();
+        }
+        if ($usuario !== null && maestroActual() === null && !adminAutenticado()) {
+            Sesion::flash('error', 'Entra a tu panel de maestro para reportar a un cliente.');
+            redirigir('/panel/entrar');
+        }
+        $cliente = clienteActual();
+        $maestro = maestroActual();
+        $objetos = $usuario !== null
+            ? ['perfil' => 'El perfil del cliente', 'mensaje' => 'Un mensaje o solicitud', 'otro' => 'Otro contenido']
+            : objetos_reporte();
+        $correoRaw = trim((string) ($_POST['correo_contacto'] ?? ''));
+        $datos = [
+            'motivo' => soloTexto($_POST['motivo'] ?? '', 40),
+            'objeto' => soloTexto($_POST['objeto'] ?? 'perfil', 30),
+            'detalle' => soloTexto($_POST['detalle'] ?? '', 2000),
+            'correo_contacto' => filter_var($correoRaw, FILTER_VALIDATE_EMAIL) ?: '',
+        ];
+        $errores = [];
+        if (!Sesion::validarCsrf($_POST['csrf'] ?? null)) {
+            $errores[] = 'La sesión expiró. Intenta de nuevo.';
+        }
+        if (!Sesion::permitirEnvio('reportar', 5, 900)) {
+            $errores[] = 'Demasiados reportes seguidos. Espera unos minutos.';
+        }
+        if (!array_key_exists($datos['motivo'], motivos_reporte())) {
+            $errores[] = 'Elige un motivo para el reporte.';
+        }
+        if (!array_key_exists($datos['objeto'], $objetos)) {
+            $errores[] = 'Elige qué estás reportando.';
+        }
+        if ($datos['detalle'] !== '' && mb_strlen($datos['detalle']) < 10) {
+            $errores[] = 'Describe el problema con al menos 10 caracteres.';
+        }
+        if ($datos['motivo'] === 'otro' && $datos['detalle'] === '') {
+            $errores[] = 'Cuéntanos qué pasa para poder revisarlo.';
+        }
+        if ($correoRaw !== '' && $datos['correo_contacto'] === '') {
+            $errores[] = 'Escribe un correo válido o déjalo vacío.';
+        }
+        $honeypot = soloTexto($_POST['sitio_web'] ?? '', 10);
+
+        if ($errores === [] && $honeypot === '') {
+            $correoReportante = (string) ($cliente['correo'] ?? ($maestro['correo'] ?? ($datos['correo_contacto'] ?: '')));
+            $reporteId = $repo->registrarReporte([
+                'tipo_objetivo' => $taller !== null ? 'taller' : 'usuario',
+                'taller_id' => $taller !== null ? (int) $taller['id'] : null,
+                'usuario_id' => $usuario !== null ? (int) $usuario['id'] : null,
+                'objetivo_nombre' => $taller !== null ? (string) $taller['nombre'] : (string) ($usuario['nombre'] ?? ''),
+                'motivo' => $datos['motivo'],
+                'objeto' => $datos['objeto'],
+                'detalle' => $datos['detalle'],
+                'correo_reportante' => $correoReportante !== '' ? $correoReportante : null,
+                'reportado_por_usuario_id' => $cliente !== null ? (int) $cliente['id'] : null,
+                'reportado_por_taller_id' => $maestro !== null ? (int) $maestro['id'] : null,
+            ]);
+            $reporte = $repo->reportePorId($reporteId);
+            if ($reporte !== null) {
+                Correo::alertaReporte($reporte, $taller, $usuario, canonical_url('/admin/reportes/' . $reporteId));
+            }
+            Sesion::flash('exito', 'Recibimos tu reporte. Lo revisamos a mano y tomamos acción si corresponde. Si dejaste tu correo, te avisamos.');
+            $qs = $taller !== null ? 'taller=' . rawurlencode((string) $taller['slug']) : 'usuario=' . (int) $usuario['id'];
+            redirigir('/reportar?' . $qs . '&enviado=1');
+        }
+        if ($errores === [] && $honeypot !== '') {
+            Sesion::flash('exito', 'Recibimos tu reporte.');
+            $qs = $taller !== null ? 'taller=' . rawurlencode((string) $taller['slug']) : 'usuario=' . (int) $usuario['id'];
+            redirigir('/reportar?' . $qs . '&enviado=1');
+        }
+        Vista::render('reportar', [
+            'titulo' => 'Reportar contenido · TallerAbierto',
+            'descripcion' => 'Reporta perfiles, fotos o servicios prohibidos.',
+            'noindex' => true,
+            'taller' => $taller,
+            'usuario' => $usuario,
+            'objetos' => $objetos,
+            'enviado' => false,
+            'datos' => $datos,
+            'errores' => $errores,
+            'cliente' => $cliente,
+            'maestro' => $maestro,
+        ]);
+        exit;
     }
 
     if ($ruta === '/cuenta/entrar' && $metodo === 'GET') {
@@ -971,6 +1114,57 @@ try {
         redirigir('/panel');
     }
 
+    if ($ruta === '/admin/reportes' && $metodo === 'GET') {
+        requerirAdmin();
+        $estado = soloTexto($_GET['estado'] ?? 'todos', 20);
+        $motivo = soloTexto($_GET['motivo'] ?? 'todos', 40);
+        Vista::render('admin/reportes', [
+            'layout' => 'admin/layout',
+            'titulo' => 'Reportes · Panel TallerAbierto',
+            'descripcion' => 'Alertas de usuarios y moderación de contenido.',
+            'reportes' => $repo->reportesAdmin($estado, $motivo),
+            'conteos' => $repo->contarReportes(),
+            'estado' => $estado,
+            'motivo' => $motivo,
+        ]);
+        exit;
+    }
+
+    if (preg_match('#^/admin/reportes/(\d+)$#', $ruta, $m) === 1 && $metodo === 'GET') {
+        requerirAdmin();
+        $reporte = $repo->reportePorId((int) $m[1]);
+        if ($reporte === null) {
+            noEncontrado();
+        }
+        Vista::render('admin/reporte', [
+            'layout' => 'admin/layout',
+            'titulo' => 'Reporte #' . (int) $reporte['id'] . ' · Panel TallerAbierto',
+            'descripcion' => 'Detalle de reporte y acciones de moderación.',
+            'reporte' => $reporte,
+            'conteos' => $repo->contarReportes(),
+        ]);
+        exit;
+    }
+
+    if (preg_match('#^/admin/reportes/(\d+)/accion$#', $ruta, $m) === 1 && $metodo === 'POST') {
+        requerirAdmin();
+        verificarCsrfAdmin();
+        $accion = soloTexto($_POST['accion'] ?? '', 40);
+        $nota = soloTexto($_POST['nota'] ?? '', 2000);
+        $antes = $repo->reportePorId((int) $m[1]);
+        $mensaje = $repo->procesarReporte((int) $m[1], $accion, $nota);
+        if ($mensaje === null) {
+            Sesion::flash('error', 'No se pudo aplicar la acción. Revisa el reporte e intenta de nuevo.');
+        } else {
+            Sesion::flash('exito', $mensaje);
+            $despues = $repo->reportePorId((int) $m[1]);
+            if ($antes !== null && $despues !== null && $antes['estado'] !== $despues['estado'] && in_array($despues['estado'], ['resuelto', 'descartado'], true)) {
+                Correo::avisarResolucionReporte($despues, canonical_url('/'));
+            }
+        }
+        redirigir('/admin/reportes/' . (int) $m[1]);
+    }
+
     if ($ruta === '/admin/entrar' && $metodo === 'GET') {
         if (adminAutenticado()) {
             redirigir('/admin');
@@ -1011,6 +1205,8 @@ try {
             'stats' => $repo->stats(),
             'pendientes' => $repo->talleresAdmin('pendiente'),
             'contactos' => $repo->contactosAdmin(10),
+            'reportesNuevos' => $repo->contarReportesNuevos(),
+            'reportes' => array_slice($repo->reportesAdmin(), 0, 5),
         ]);
         exit;
     }

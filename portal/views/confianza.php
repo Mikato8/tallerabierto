@@ -49,7 +49,12 @@
     <h2>Si algo sale mal</h2>
     <p>Escríbenos con el detalle: perfil, fecha, acuerdo y evidencia. Documentamos el caso, contactamos a ambas partes y, si hay indicios de fraude, retiramos el perfil. No podemos devolverte dinero, pero sí dejar registro y evitar que le pase a alguien más.</p>
 
+    <h2>Reportes y bajas</h2>
+    <p>Cualquier persona puede reportar un perfil, una foto, un servicio o un mensaje desde el enlace <b>“Reportar”</b> de cada ficha. Los maestros también pueden reportar a un cliente desde su panel de solicitudes. No hace falta iniciar sesión para reportar un perfil; si lo haces, tu identidad no se comparte con la persona reportada.</p>
+    <p>Los motivos incluyen pornografía o contenido sexual, drogas, damas de compañía o servicios sexuales, trata de personas, delitos y violencia, fraude, suplantación, acoso, fotos sin autorización y otros. Cada reporte llega al panel de administración y a <a href="mailto:informes@tallerabierto.mx">informes@tallerabierto.mx</a>; lo revisamos a mano.</p>
+    <p>Según el caso, podemos <b>pausar o dar de baja un perfil</b>, <b>retirar la foto de portada o el logo</b>, <b>suspender una cuenta de cliente</b> o descartar el reporte si no tiene fundamento. No somos autoridad: si hay un delito en curso, llama al 911 y denuncia ante la Fiscalía. Conservamos la evidencia del reporte y colaboramos con las autoridades cuando corresponde.</p>
+
     <h2>Reportar un perfil</h2>
-    <p>Escríbenos a <a href="mailto:informes@tallerabierto.mx">informes@tallerabierto.mx</a> con el enlace del perfil y el motivo. Respondemos en 48 horas hábiles.</p>
+    <p>Usa el enlace de reporte en la ficha del perfil o escríbenos a <a href="mailto:informes@tallerabierto.mx">informes@tallerabierto.mx</a> con el enlace y el motivo. Respondemos en 48 horas hábiles. Para contenido ilegal o de riesgo, revisamos con prioridad.</p>
   </div>
 </section>

@@ -29,6 +29,7 @@
         <?php if (!empty($c['mensaje'])): ?><p class="p-mensaje"><?= nl2br(e($c['mensaje'])) ?></p><?php endif; ?>
         <div class="p-solicitud-pie">
           <a class="btn wa" href="https://wa.me/52<?= e(preg_replace('/\D+/', '', (string) $c['telefono'])) ?>" rel="noopener" target="_blank">WhatsApp <?= e($c['telefono']) ?></a>
+          <?php if (!empty($c['usuario_id'])): ?><a class="mini" style="margin-left:4px" href="/reportar?usuario=<?= (int) $c['usuario_id'] ?>">Reportar cliente</a><?php endif; ?>
           <form method="post" action="/panel/solicitudes" class="p-estado">
             <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
             <input type="hidden" name="contacto_id" value="<?= (int) $c['id'] ?>">

@@ -65,6 +65,53 @@ if (!function_exists('url_campana')) {
     }
 }
 
+if (!function_exists('motivos_reporte')) {
+    /** @return array<string,string> */
+    function motivos_reporte(): array
+    {
+        return [
+            'pornografia' => 'Pornografía o contenido sexual explícito',
+            'drogas' => 'Drogas o sustancias ilegales',
+            'servicios_prohibidos' => 'Damas de compañía, servicios sexuales o trata de personas',
+            'delitos' => 'Delitos, violencia o amenazas',
+            'fraude' => 'Fraude o estafa',
+            'suplantacion' => 'Suplantación de identidad',
+            'acoso' => 'Acoso o mensajes ofensivos',
+            'fotos_no_autorizadas' => 'Fotos sin autorización',
+            'otro' => 'Otro',
+        ];
+    }
+
+    /** @return array<string,string> */
+    function objetos_reporte(): array
+    {
+        return [
+            'perfil' => 'El perfil completo',
+            'foto_portada' => 'La foto de portada',
+            'logo' => 'El logo',
+            'servicios' => 'Los servicios o precios',
+            'resena' => 'Una reseña',
+            'mensaje' => 'Un mensaje o solicitud',
+            'otro' => 'Otro contenido',
+        ];
+    }
+
+    function etiqueta_motivo_reporte(string $motivo): string
+    {
+        return motivos_reporte()[$motivo] ?? $motivo;
+    }
+
+    function etiqueta_estado_reporte(string $estado): string
+    {
+        return [
+            'nuevo' => 'Nuevo',
+            'revisado' => 'En revisión',
+            'resuelto' => 'Resuelto',
+            'descartado' => 'Descartado',
+        ][$estado] ?? $estado;
+    }
+}
+
 if (!function_exists('json_ld')) {
     function json_ld(array $datos): string
     {

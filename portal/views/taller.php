@@ -165,6 +165,7 @@ $galeria = is_array($galeria) ? array_values(array_filter(array_map('foto_url', 
             <p class="nota" style="margin-bottom:0">Solo pedimos nombre, correo y WhatsApp. Confirmas tu correo con un enlace antes de enviar la solicitud.</p>
           </div>
         <?php endif; ?>
+        <p style="font-size:11.5px;color:var(--suave);margin-top:16px;border-top:1px solid var(--linea);padding-top:12px"><a href="/reportar?taller=<?= e($taller['slug']) ?>">Reportar este perfil, una foto o un servicio prohibido</a></p>
       </div>
 
       <aside>
@@ -183,6 +184,7 @@ $galeria = is_array($galeria) ? array_values(array_filter(array_map('foto_url', 
             <li>No pagues la totalidad antes de ver el trabajo.</li>
           </ul>
         </div>
+        <p style="font-size:11px;color:var(--suave);margin-top:12px"><a href="/reportar?taller=<?= e($taller['slug']) ?>">¿Contenido prohibido o sospechoso? Repórtalo aquí.</a></p>
       </aside>
     </div>
   </div>
